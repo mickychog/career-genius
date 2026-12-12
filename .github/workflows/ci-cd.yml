@@ -1,0 +1,197 @@
+name: CI/CD Pipeline
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+  push:
+    branches:
+      - dev
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend CI (NestJS)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build NestJS backend
+        run: npm run build
+
+      - name: Run backend smoke tests
+        # TODO: Cambiar a `npm test` una vez se agreguen mocks a los *.spec.ts restantes
+        run: npx jest src/app.controller.spec.ts
+
+  frontend:
+    name: Frontend CI (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build React frontend
+        env:
+          # Evita que warnings preexistentes de ESLint en CRA rompan el build;
+          # errores de TypeScript y Webpack siguen fallando el pipeline.
+          CI: false
+        run: npm run build
+
+  promote-dev-to-main:
+    name: Promote dev → main (PR)
+    needs: [backend, frontend]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout dev with full history
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Create or update Release PR (dev → main)
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin main
+          COMMIT_COUNT=$(git rev-list --count origin/main..HEAD)
+
+          if [ "$COMMIT_COUNT" -eq 0 ]; then
+            echo "No hay commits nuevos en dev respecto a main. No se crea PR."
+            echo "### Promoción dev → main" >> "$GITHUB_STEP_SUMMARY"
+            echo "Sin cambios pendientes para promover." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          COMMITS=$(git log origin/main..HEAD --pretty=format:'- `%h` %s (%an)')
+
+          cat <<EOF > /tmp/pr_body.md
+          ## 🚀 Release automático: \`dev\` → \`main\`
+
+          Este Pull Request fue generado/actualizado automáticamente tras pasar el CI de **Backend** y **Frontend** en \`dev\`.
+
+          ### Cambios incluidos ($COMMIT_COUNT commits)
+          $COMMITS
+
+          ### Checklist antes de liberar a producción
+          - [x] CI de Backend y Frontend en verde en \`dev\`
+          - [ ] Revisión final y clic manual en **Merge pull request** para desplegar a producción (Vercel + Render)
+          EOF
+
+          EXISTING_PR=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number // empty')
+
+          if [ -n "$EXISTING_PR" ]; then
+            echo "Actualizando PR existente #$EXISTING_PR..."
+            gh pr edit "$EXISTING_PR" --body-file /tmp/pr_body.md
+            PR_URL=$(gh pr view "$EXISTING_PR" --json url --jq '.url')
+          else
+            echo "Creando nuevo PR de dev hacia main..."
+            PR_URL=$(gh pr create \
+              --base main \
+              --head dev \
+              --title "release: promote dev to main" \
+              --body-file /tmp/pr_body.md)
+          fi
+
+          {
+            echo "### 🚀 Pull Request de Release listo"
+            echo "- **PR:** $PR_URL"
+            echo "- **Commits incluidos:** $COMMIT_COUNT"
+            echo "- **Siguiente paso:** Revisa y haz clic en **Merge** cuando quieras desplegar a producción."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: Production CD (Render & Vercel)
+    needs: [backend, frontend]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render Backend Deploy (if hook configured)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "Disparando deploy en Render vía Deploy Hook..."
+            curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+            echo "✅ Deploy de backend solicitado en Render."
+            echo "- **Backend (Render):** Deploy disparado vía Deploy Hook tras CI en verde." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ℹ️ RENDER_DEPLOY_HOOK_URL no configurado. Render desplegará mediante su integración automática con main."
+            echo "- **Backend (Render):** Auto-deploy nativo en push a \`main\` (opcional: configurar \`RENDER_DEPLOY_HOOK_URL\` para desplegar solo tras CI)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Trigger Vercel Frontend Deploy (if hook configured)
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "Disparando deploy en Vercel vía Deploy Hook..."
+            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK_URL" > /dev/null
+            echo "✅ Deploy de frontend solicitado en Vercel."
+            echo "- **Frontend (Vercel):** Deploy disparado vía Deploy Hook tras CI en verde." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ℹ️ VERCEL_DEPLOY_HOOK_URL no configurado. Vercel desplegará mediante su integración automática con main."
+            echo "- **Frontend (Vercel):** Auto-deploy nativo en push a \`main\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Production URLs Summary
+        run: |
+          {
+            echo ""
+            echo "### 🌐 Entorno de Producción"
+            echo "- Frontend: https://career-genius.vercel.app/"
+            echo "- Backend API Docs: https://career-genius-backend.onrender.com/api-docs"
+          } >> "$GITHUB_STEP_SUMMARY"
