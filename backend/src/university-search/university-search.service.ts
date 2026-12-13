@@ -10,54 +10,67 @@ export class UniversitySearchService {
 
     constructor(
         @InjectModel(TestSession.name) private testSessionModel: Model<TestSession>,
-        private aiService: AiService
+        private aiService: AiService,
     ) { }
 
-    async getRecommendationsForUser(userId: string, region: string = 'Nacional'): Promise<{ career: string, recommendations: UniversityRecommendation[] }> {
+    private normalizeRegionKey(region: string): string {
+        const clean = (region || 'Nacional').trim().toLowerCase();
+        if (clean === 'bolivia' || clean === 'nacional (bolivia)' || clean === 'nacional') {
+            return 'nacional';
+        }
+        return clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    async getRecommendationsForUser(
+        userId: string,
+        region: string = 'Nacional',
+    ): Promise<{ career: string; recommendations: UniversityRecommendation[]; cached?: boolean }> {
         this.logger.log(`Buscando universidades para usuario: ${userId} en ${region}`);
 
         // 1. Buscar el último test completado del usuario
         const lastSession = await this.testSessionModel
             .findOne({ user: userId, isCompleted: true })
-            .sort({ createdAt: -1 }) // El más reciente
+            .sort({ createdAt: -1 })
             .exec();
 
         if (!lastSession || !lastSession.recommendedCareers || lastSession.recommendedCareers.length === 0) {
             throw new NotFoundException('No se encontró un test vocacional completado. Por favor realiza el test primero.');
         }
 
-        // Si ya tenemos universidades guardadas para esta sesión, las devolvemos 
-        // Si quieres refrescar siempre, comenta este bloque if.
-        // if (lastSession.savedUniversities && lastSession.savedUniversities.length > 0) {
-        //     this.logger.log('Devolviendo universidades guardadas en DB.');
-        //     return {
-        //         career: lastSession.selectedCareer || lastSession.recommendedCareers[0].name,
-        //         recommendations: lastSession.savedUniversities as UniversityRecommendation[]
-        //     };
-        // }
-
-        // 2. DETERMINAR LA CARRERA OBJETIVO (CORRECCIÓN)
-        // Si el usuario guardó una carrera explícitamente, usamos esa.
-        // Si no, usamos la primera de la lista recomendada por defecto.
         const targetCareer = lastSession.selectedCareer || lastSession.recommendedCareers[0].name;
+        const regionKey = this.normalizeRegionKey(region);
 
-        this.logger.log(`Carrera objetivo para búsqueda: ${targetCareer}`);
+        // 2. Devolver caché por región si ya fue consultado para esta sesión/carrera
+        const cachedByRegion = lastSession.savedUniversitiesByRegion?.[regionKey];
+        if (Array.isArray(cachedByRegion) && cachedByRegion.length > 0) {
+            this.logger.log(`Devolviendo universidades en caché para ${targetCareer} (${regionKey}).`);
+            return {
+                career: targetCareer,
+                recommendations: cachedByRegion as UniversityRecommendation[],
+                cached: true,
+            };
+        }
 
-        // Llamada a la IA con la región
+        this.logger.log(`Consultando IA para carrera: ${targetCareer} (${region})`);
         const recommendations = await this.aiService.getUniversityRecommendations(targetCareer, region);
 
-        // 3. Pedir a la IA recomendaciones de universidades para esa carrera específica
-        // const recommendations = await this.aiService.getUniversityRecommendations(targetCareer);
-
-        // --- GUARDAR EN BASE DE DATOS ---
-        await this.testSessionModel.findByIdAndUpdate(
-            lastSession._id,
-            { $set: { savedUniversities: recommendations } }
-        ).exec();
+        // 3. Guardar en caché por región y mantener savedUniversities para las métricas del dashboard
+        if (recommendations.length > 0) {
+            await this.testSessionModel.findByIdAndUpdate(
+                lastSession._id,
+                {
+                    $set: {
+                        savedUniversities: recommendations,
+                        [`savedUniversitiesByRegion.${regionKey}`]: recommendations,
+                    },
+                },
+            ).exec();
+        }
 
         return {
             career: targetCareer,
-            recommendations
+            recommendations,
+            cached: false,
         };
     }
 }

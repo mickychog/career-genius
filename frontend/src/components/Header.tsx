@@ -1,6 +1,6 @@
-// frontend/src/components/Header.tsx
 import React from "react";
 import { Link } from "react-router-dom";
+import { Compass, LogOut, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import "./Header.css";
@@ -12,7 +12,10 @@ const Header = () => {
   return (
     <header className="app-header">
       <Link to={isAuthenticated ? "/dashboard" : "/"} className="header-logo">
-        🎯 CareerGenius
+        <span className="logo-mark">
+          <Compass size={20} />
+        </span>
+        <span>CareerGenius</span>
       </Link>
       <nav className="header-nav">
         <button
@@ -22,7 +25,9 @@ const Header = () => {
           aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
           title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
         >
-          <span className="theme-toggle-icon">{isDark ? "☀️" : "🌙"}</span>
+          <span className="theme-toggle-icon">
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          </span>
           <span className="theme-toggle-label">
             {isDark ? "Claro" : "Oscuro"}
           </span>
@@ -32,7 +37,8 @@ const Header = () => {
           <>
             <span className="user-greeting">Hola, {user.name}</span>
             <button onClick={logout} className="logout-button">
-              Cerrar Sesión
+              <LogOut size={16} />
+              <span>Salir</span>
             </button>
           </>
         ) : (

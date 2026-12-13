@@ -1,77 +1,83 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import {
+  BookOpen,
+  Building2,
+  Compass,
+  GraduationCap,
+  LayoutDashboard,
+  Settings,
+  User,
+  X,
+} from "lucide-react";
 import "./Sidebar.css";
 
-// Definimos las props para controlar el menú en modo móvil
 interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
 }
 
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
-  // Función para cerrar el menú automáticamente cuando se hace clic en un enlace
   const handleLinkClick = () => {
     if (onClose) onClose();
   };
 
   return (
-    // La clase 'open' se añade dinámicamente para mostrar el menú en móvil
     <div className={`sidebar ${isOpen ? "open" : ""}`}>
-      {/* Encabezado solo visible en móvil para cerrar el menú */}
       <div className="sidebar-header-mobile">
-        <div className="sidebar-logo">🎯 CareerGenius</div>
-        <button className="close-menu-btn" onClick={onClose}>
-          ×
+        <div className="sidebar-logo">
+          <Compass size={20} /> CareerGenius
+        </div>
+        <button
+          type="button"
+          className="close-menu-btn"
+          onClick={onClose}
+          aria-label="Cerrar menú"
+        >
+          <X size={24} />
         </button>
       </div>
 
+      <div className="sidebar-section-label">Navegación</div>
       <ul className="sidebar-menu">
-        {/* Dashboard Principal */}
         <li>
           <NavLink to="/dashboard" end onClick={handleLinkClick}>
-            🏠 Dashboard
+            <LayoutDashboard size={18} />
+            <span>Dashboard</span>
           </NavLink>
         </li>
-
-        {/* El núcleo de la orientación */}
         <li>
           <NavLink to="/dashboard/vocational-test" onClick={handleLinkClick}>
-            🎓 Test Vocacional
+            <GraduationCap size={18} />
+            <span>Test Vocacional</span>
           </NavLink>
         </li>
-
-        {/* Catálogo de Universidades */}
         <li>
           <NavLink to="/dashboard/university-search" onClick={handleLinkClick}>
-            🏫 Búsqueda de Universidad
+            <Building2 size={18} />
+            <span>Universidades</span>
           </NavLink>
         </li>
-
-        {/* Reemplazo del simulador por Aptitudes (Comentado según tu código) */}
-        {/* <li>
-          <NavLink to="/dashboard/aptitude-test" onClick={handleLinkClick}>
-            🧠 Examen de Aptitudes
-          </NavLink>
-        </li> */}
-
-        {/* Cursos Gratis y Capacitación */}
         <li>
           <NavLink to="/dashboard/skills-development" onClick={handleLinkClick}>
-            🛠️ Desarrollo de Habilidades
+            <BookOpen size={18} />
+            <span>Habilidades</span>
           </NavLink>
         </li>
+      </ul>
 
-        {/* Perfil Personal */}
+      <div className="sidebar-section-label">Cuenta</div>
+      <ul className="sidebar-menu">
         <li>
           <NavLink to="/dashboard/profile" onClick={handleLinkClick}>
-            👤 Mi Perfil
+            <User size={18} />
+            <span>Mi Perfil</span>
           </NavLink>
         </li>
-
-        {/* Configuración */}
         <li>
           <NavLink to="/dashboard/settings" onClick={handleLinkClick}>
-            ⚙️ Configuración
+            <Settings size={18} />
+            <span>Configuración</span>
           </NavLink>
         </li>
       </ul>

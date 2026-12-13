@@ -606,3 +606,45 @@ code {
 [data-theme="dark"] .career-highlight {
   color: var(--accent-primary);
 }
+
+/* =========================================================
+   ESTILOS DE IMPRESIÓN / EXPORTACIÓN PDF (REPORTE VOCACIONAL)
+   ========================================================= */
+@media print {
+  .app-header,
+  .sidebar,
+  .mobile-nav-bar,
+  .app-footer,
+  .no-print,
+  .Toastify {
+    display: none !important;
+  }
+
+  .dashboard-layout {
+    display: block !important;
+  }
+
+  body,
+  .app-shell,
+  .dashboard-main-content,
+  .results-container,
+  .career-card,
+  .markdown-box {
+    background: #ffffff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+
+  .results-header-card {
+    background: #4f46e5 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .career-card,
+  .markdown-box {
+    border: 1px solid #d1d5db !important;
+    break-inside: avoid;
+  }
+}

@@ -1,8 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import apiClient, { saveDemographics, getTestStatus } from '../services/api';
-import './VocationalTestPage.css';
+import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Brain,
+  CheckCircle2,
+  GraduationCap,
+} from "lucide-react";
+import apiClient, { saveDemographics, getTestStatus } from "../services/api";
+import "./VocationalTestPage.css";
 
 interface TestOption {
   text: string;
@@ -17,36 +24,34 @@ interface TestQuestion {
 }
 
 interface TestStatus {
-    hasCompletedTest: boolean;
-    selectedCareer: string | null;
-    sessionId: string | null;
+  hasCompletedTest: boolean;
+  selectedCareer: string | null;
+  sessionId: string | null;
 }
 
 const VocationalTestPage = () => {
   const navigate = useNavigate();
 
-  // Estados de Vista
   const [viewMode, setViewMode] = useState<"loading" | "summary" | "test">(
     "loading"
   );
   const [statusData, setStatusData] = useState<TestStatus | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Estados del Test
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [questions, setQuestions] = useState<TestQuestion[]>([]);
 
   // Control de Pasos: 0=Edad, 1=Sexo, 2=Pregunta 1...
   const [currentStep, setCurrentStep] = useState(0);
 
-  // Respuestas
+  // Respuestas + memoria local para poder volver atrás
   const [age, setAge] = useState<string>("");
   const [gender, setGender] = useState<string | null>(null);
-  const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(
-    null
-  );
+  const [selectedAnswers, setSelectedAnswers] = useState<
+    Record<string, number>
+  >({});
 
-  // Inicia o Recarga el test (trae todas las preguntas acumuladas hasta el momento)
   const startOrResumeTest = useCallback(async () => {
     setViewMode("loading");
     try {
@@ -56,15 +61,13 @@ const VocationalTestPage = () => {
 
       setSessionId(sessionId);
       setQuestions(questions);
+      setSelectedAnswers({});
 
-      // 1. Restaurar datos demográficos si existen
       if (userAge) setAge(String(userAge));
       else setAge("");
       if (userGender) setGender(userGender);
       else setGender(null);
-      setSelectedOptionIndex(null);
 
-      // 2. Calcular el paso (Step) correcto
       let initialStep = 0;
       if (userAge) initialStep = 1;
       if (userAge && userGender) initialStep = 2;
@@ -100,20 +103,14 @@ const VocationalTestPage = () => {
     checkStatus();
   }, [checkStatus]);
 
-  // --- FUNCIÓN CRÍTICA DE SINCRONIZACIÓN ---
   const refreshAndCheck = async () => {
     try {
-      console.log("Sincronizando preguntas con backend...");
       const response = await apiClient.post("/vocational-test/start");
       const newQuestions = response.data.questions;
 
-      // Si hay más preguntas de las que teníamos, actualizamos
       if (newQuestions.length > questions.length) {
-        console.log(
-          `¡Nuevas preguntas detectadas! (${questions.length} -> ${newQuestions.length})`
-        );
         setQuestions(newQuestions);
-        return true; // Indica que sí hubo actualización
+        return true;
       }
       return false;
     } catch (error) {
@@ -122,110 +119,28 @@ const VocationalTestPage = () => {
     }
   };
 
-  // Función para refrescar preguntas en mitad del test (Transición de Fase)
-  const refreshQuestions = async () => {
-    await refreshAndCheck();
+  const questionIndex = currentStep - 2;
+  const currentQuestion =
+    questionIndex >= 0 && questionIndex < questions.length
+      ? questions[questionIndex]
+      : null;
+
+  const selectedOptionIndex =
+    currentQuestion && selectedAnswers[currentQuestion._id] !== undefined
+      ? selectedAnswers[currentQuestion._id]
+      : null;
+
+  const handleOptionClick = (optionIdx: number) => {
+    if (!currentQuestion) return;
+    setSelectedAnswers((prev) => ({
+      ...prev,
+      [currentQuestion._id]: optionIdx,
+    }));
   };
 
-  const handleOptionClick = (index: number) => setSelectedOptionIndex(index);
-
-  const handleNext = async () => {
-    // --- PASO 0: EDAD ---
-    if (currentStep === 0) {
-      if (!age || Number(age) < 10 || Number(age) > 99) {
-        toast.warning("Ingresa una edad válida");
-        return;
-      }
-      setCurrentStep(1);
-      return;
-    }
-    // --- PASO 1: SEXO ---
-    if (currentStep === 1) {
-      if (!gender) {
-        toast.warning("Selecciona género");
-        return;
-      }
-      try {
-        if (sessionId) await saveDemographics(sessionId, Number(age), gender);
-        setCurrentStep(2); // Pasar a primera pregunta
-      } catch (e) {
-        toast.error("Error conexión");
-      }
-      return;
-    }
-
-    // --- PASO 2+: PREGUNTAS DEL TEST ---
-    const qIndex = currentStep - 2;
-
-    if (selectedOptionIndex === null) {
-      toast.warning("Selecciona una opción");
-      return;
-    }
-
-    try {
-      // 1. Enviar respuesta al backend
-      const response = await apiClient.post(
-        `/vocational-test/${sessionId}/answer`,
-        {
-          questionId: questions[qIndex]._id,
-          selectedOptionIndex: selectedOptionIndex,
-        }
-      );
-
-      setSelectedOptionIndex(null); // Limpiar selección
-
-      // 1. CAMBIO DE FASE EXPLÍCITO
-      if (
-        response.data.nextPhase === "SPECIFIC" ||
-        response.data.nextPhase === "CONFIRMATION"
-      ) {
-        toast.info(response.data.message || "Avanzando a la siguiente fase...");
-        await refreshQuestions();
-        setCurrentStep((prev) => prev + 1);
-      }
-      // 2. FINALIZACIÓN EXPLÍCITA
-      else if (response.data.nextPhase === "FINISHED") {
-        await handleFinish();
-      }
-
-      // 3. CONTINUACIÓN NORMAL
-      else {
-        // ¿Quedan preguntas en la lista local?
-        if (qIndex < questions.length - 1) {
-          setCurrentStep((prev) => prev + 1);
-        } else {
-          // --- CORRECCIÓN DE SEGURIDAD ---
-          // Se acabaron las preguntas locales, pero el backend NO dijo "FINISHED".
-          // Esto significa que faltan preguntas por cargar (retraso en la red o lógica de branching).
-          // NUNCA llamar a handleFinish() aquí. Intentamos sincronizar.
-
-          console.warn(
-            "Fin de lista local alcanzado sin señal de FINISHED. Sincronizando..."
-          );
-          const hasNewQuestions = await refreshAndCheck();
-
-          if (hasNewQuestions) {
-            // Si llegaron nuevas preguntas, avanzamos
-            setCurrentStep((prev) => prev + 1);
-          } else {
-            // Si no hay nuevas preguntas y no es FINISHED, es un estado ambiguo.
-            // Verificamos si la pregunta actual era de tipo CONFIRMATION (la última fase).
-            // Solo en ese caso extremo permitimos intentar finalizar.
-            const currentQ = questions[qIndex];
-            if (currentQ && currentQ.type === "CONFIRMATION") {
-              await handleFinish();
-            } else {
-              toast.info(
-                "Procesando fase... por favor espera un momento y presiona Siguiente de nuevo."
-              );
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Error al guardar respuesta. Intenta de nuevo.");
-    }
+  const handleBack = () => {
+    if (isSubmitting || currentStep <= 0) return;
+    setCurrentStep((prev) => Math.max(0, prev - 1));
   };
 
   const handleFinish = async () => {
@@ -236,18 +151,97 @@ const VocationalTestPage = () => {
       navigate(`/dashboard/results/${sessionId}`);
     } catch (err: any) {
       setIsAnalyzing(false);
-      // Mostrar el error real del backend (ej. "Faltan preguntas")
       toast.error(err.response?.data?.message || "Error al finalizar.");
     }
   };
 
-  // --- RENDERIZADO ---
+  const handleNext = async () => {
+    if (isSubmitting) return;
+
+    // PASO 0: EDAD
+    if (currentStep === 0) {
+      if (!age || Number(age) < 10 || Number(age) > 99) {
+        toast.warning("Ingresa una edad válida (10-99)");
+        return;
+      }
+      setCurrentStep(1);
+      return;
+    }
+
+    // PASO 1: GÉNERO
+    if (currentStep === 1) {
+      if (!gender) {
+        toast.warning("Selecciona una opción");
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        if (sessionId) await saveDemographics(sessionId, Number(age), gender);
+        setCurrentStep(2);
+      } catch (e) {
+        toast.error("Error de conexión al guardar datos.");
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // PASO 2+: PREGUNTAS
+    const qIndex = currentStep - 2;
+    const activeQuestion = questions[qIndex];
+    if (!activeQuestion || selectedOptionIndex === null) {
+      toast.warning("Selecciona una opción para continuar");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await apiClient.post(
+        `/vocational-test/${sessionId}/answer`,
+        {
+          questionId: activeQuestion._id,
+          selectedOptionIndex,
+        }
+      );
+
+      if (
+        response.data.nextPhase === "SPECIFIC" ||
+        response.data.nextPhase === "CONFIRMATION"
+      ) {
+        toast.info(response.data.message || "Avanzando a la siguiente fase...");
+        await refreshAndCheck();
+        setCurrentStep((prev) => prev + 1);
+      } else if (response.data.nextPhase === "FINISHED") {
+        await handleFinish();
+      } else if (qIndex < questions.length - 1) {
+        setCurrentStep((prev) => prev + 1);
+      } else {
+        const hasNewQuestions = await refreshAndCheck();
+        if (hasNewQuestions) {
+          setCurrentStep((prev) => prev + 1);
+        } else if (activeQuestion.type === "CONFIRMATION") {
+          await handleFinish();
+        } else {
+          toast.info(
+            "Procesando fase... espera un momento y presiona Siguiente de nuevo."
+          );
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Error al guardar respuesta. Intenta de nuevo.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (isAnalyzing) {
     return (
       <div className="analysis-overlay">
         <div className="analysis-content">
-          <div className="brain-loader">🧠</div>
+          <div className="brain-loader">
+            <Brain size={64} color="var(--accent-primary)" />
+          </div>
           <h2>Analizando tu perfil...</h2>
           <p>
             Nuestra IA está conectando tus respuestas con oportunidades reales
@@ -261,12 +255,13 @@ const VocationalTestPage = () => {
     );
   }
 
-  if (viewMode === "loading")
+  if (viewMode === "loading") {
     return (
       <div className="test-container">
-        <h2>Cargando...</h2>
+        <h2>Cargando test vocacional...</h2>
       </div>
     );
+  }
 
   if (viewMode === "summary" && statusData) {
     return (
@@ -275,7 +270,9 @@ const VocationalTestPage = () => {
           className="question-card animate-fade-in"
           style={{ textAlign: "center" }}
         >
-          <div style={{ fontSize: "4rem", marginBottom: "20px" }}>🎓</div>
+          <div style={{ marginBottom: "20px", display: "flex", justifyContent: "center" }}>
+            <GraduationCap size={64} color="var(--accent-primary)" />
+          </div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "10px" }}>
             Ya tienes una carrera elegida
           </h2>
@@ -293,9 +290,15 @@ const VocationalTestPage = () => {
             {statusData.selectedCareer}
           </div>
           <div
-            style={{ display: "flex", gap: "15px", justifyContent: "center" }}
+            style={{
+              display: "flex",
+              gap: "15px",
+              justifyContent: "center",
+              flexWrap: "wrap",
+            }}
           >
             <button
+              type="button"
               className="btn-secondary"
               onClick={() =>
                 navigate(`/dashboard/results/${statusData.sessionId}`)
@@ -304,18 +307,9 @@ const VocationalTestPage = () => {
               Ver Detalles
             </button>
             <button
+              type="button"
               className="btn-primary"
-              onClick={() => {
-                // Para reiniciar, forzamos un nuevo sessionId o limpiamos el estado
-                // Por ahora, simplemente llamamos a startNew (que reanudará el incompleto o creará nuevo si el anterior está completo)
-                // if(window.confirm("¿Quieres empezar un test nuevo desde cero?")) {
-                //      // Aquí idealmente llamarías a un endpoint para 'archivar' el test anterior si quisieras forzar cero
-                //      // Pero como la lógica es 'resume if incomplete', y este está completo (viewMode summary),
-                //      // startOrResumeTest creará uno nuevo automáticamente.
-                //     startOrResumeTest();
-                // }
-                startOrResumeTest();
-              }}
+              onClick={startOrResumeTest}
             >
               Realizar Nuevo Test
             </button>
@@ -325,23 +319,20 @@ const VocationalTestPage = () => {
     );
   }
 
-  // Total estimado para barra de progreso (5 General + 6 Specific + 5 Confirmation + 2 Demo = 18)
   const totalEstimatedSteps = 18;
   const progress = Math.min(
     ((currentStep + 1) / totalEstimatedSteps) * 100,
     100
   );
 
-  // Obtener pregunta actual de forma segura
-  const questionIndex = currentStep - 2;
-  const currentQuestion =
-    questionIndex >= 0 && questionIndex < questions.length
-      ? questions[questionIndex]
-      : null;
+  const isFinalQuestion =
+    currentStep >= 2 &&
+    currentQuestion?.type === "CONFIRMATION" &&
+    questionIndex === questions.length - 1;
 
   return (
     <div className="test-container">
-      <h2 className="test-title">Test Vocacional </h2>
+      <h2 className="test-title">Test Vocacional Adaptativo</h2>
       <div className="test-progress">
         <div
           className="test-progress-bar"
@@ -349,16 +340,17 @@ const VocationalTestPage = () => {
         ></div>
       </div>
 
-      {/* PASO 0: EDAD */}
       {currentStep === 0 && (
         <div className="question-card animate-fade-in">
-          <div className="question-number">Paso 1</div>
+          <div className="question-number">Paso 1 de 2 · Datos básicos</div>
           <div className="question-text" style={{ textAlign: "center" }}>
             ¿Cuál es tu edad?
           </div>
           <div className="demographic-input-container">
             <input
               type="number"
+              min={10}
+              max={99}
               value={age}
               onChange={(e) => setAge(e.target.value)}
               className="age-input"
@@ -366,16 +358,16 @@ const VocationalTestPage = () => {
               autoFocus
             />
             <p className="hint-text">
-              Para recomendarte formación universitaria o técnica.
+              Para recomendarte formación universitaria o técnica acorde a tu
+              etapa.
             </p>
           </div>
         </div>
       )}
 
-      {/* PASO 1: GÉNERO */}
       {currentStep === 1 && (
         <div className="question-card animate-fade-in">
-          <div className="question-number">Paso 2</div>
+          <div className="question-number">Paso 2 de 2 · Datos básicos</div>
           <div className="question-text">¿Género?</div>
           <div className="options">
             {["Masculino", "Femenino", "Prefiero no decir"].map((g) => (
@@ -391,12 +383,13 @@ const VocationalTestPage = () => {
         </div>
       )}
 
-      {/* PASO 2+: PREGUNTAS DINÁMICAS */}
       {currentStep >= 2 && currentQuestion && (
         <div className="question-card animate-fade-in">
           <div className="question-header-row">
             <span className="question-number">Pregunta {currentStep - 1}</span>
-            {/* Badge para saber en qué fase estamos */}
+            {currentQuestion.type === "GENERAL" && (
+              <span className="phase-badge phase-specific">Filtro General</span>
+            )}
             {currentQuestion.type === "SPECIFIC" && (
               <span className="phase-badge phase-specific">Profundización</span>
             )}
@@ -409,9 +402,9 @@ const VocationalTestPage = () => {
 
           <div className="options">
             {currentQuestion.options.map((opt, idx) => {
-              // Manejar si options es array de strings o de objetos con originalIndex
               const text = typeof opt === "string" ? opt : opt.text || "Opción";
-              const optionIndex = typeof opt === "string" ? idx : opt.originalIndex;
+              const optionIndex =
+                typeof opt === "string" ? idx : opt.originalIndex;
               return (
                 <div
                   key={idx}
@@ -431,14 +424,39 @@ const VocationalTestPage = () => {
         </div>
       )}
 
-      <div className="test-actions">
-        <button className="btn-primary" onClick={handleNext}>
-          {/* Solo mostrar "Finalizar" si estamos en la última pregunta de la última fase Y no hay más preguntas cargadas */}
-          {currentStep >= 2 &&
-          currentQuestion?.type === "CONFIRMATION" &&
-          questionIndex === questions.length - 1
-            ? "Finalizar"
-            : "Siguiente"}
+      <div
+        className="test-actions"
+        style={{ justifyContent: currentStep > 0 ? "space-between" : "flex-end" }}
+      >
+        {currentStep > 0 && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleBack}
+            disabled={isSubmitting}
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+          >
+            <ArrowLeft size={16} /> Anterior
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={handleNext}
+          disabled={isSubmitting}
+          style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+        >
+          {isSubmitting ? (
+            "Guardando..."
+          ) : isFinalQuestion ? (
+            <>
+              <CheckCircle2 size={17} /> Finalizar Test
+            </>
+          ) : (
+            <>
+              Siguiente <ArrowRight size={16} />
+            </>
+          )}
         </button>
       </div>
     </div>
@@ -446,4 +464,3 @@ const VocationalTestPage = () => {
 };
 
 export default VocationalTestPage;
-

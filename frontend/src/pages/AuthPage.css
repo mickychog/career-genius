@@ -134,9 +134,11 @@
 .auth-logo {
     font-size: 1.8rem;
     font-weight: 800;
-    color: #667eea;
+    color: var(--accent-primary);
     margin-bottom: 15px;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .form-header h2 {

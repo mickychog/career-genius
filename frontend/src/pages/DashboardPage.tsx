@@ -1,17 +1,25 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  BookOpen,
+  Building2,
+  Calendar,
+  Lightbulb,
+  Sparkles,
+  UserCheck,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import apiClient from "../services/api";
 import { toast } from "react-toastify";
+import { DashboardSkeleton } from "../components/Skeleton";
 import "./DashboardPage.css";
 
-// Interfaz para fechas
 interface ImportantDate {
   date: string;
   event: string;
 }
 
-// Definición de una sugerencia (para el carrusel)
 interface Suggestion {
   id: number;
   title: string;
@@ -20,7 +28,6 @@ interface Suggestion {
   action: string;
 }
 
-// Interfaz actualizada con todos los datos nuevos
 interface DashboardStats {
   userName: string;
   profileCompletion: number;
@@ -53,8 +60,6 @@ const DashboardPage = () => {
     const fetchStats = async () => {
       try {
         const { data } = await apiClient.get("/users/dashboard-stats");
-        // Debug: Ver qué llega realmente
-        console.log("Stats recibidos:", data);
         setStats(data);
       } catch (error) {
         console.error("Error al cargar estadísticas:", error);
@@ -77,29 +82,24 @@ const DashboardPage = () => {
     }
   };
 
-  // ✅ Manejador de navegación para las tarjetas
   const handleSuggestionClick = (action: string) => {
     if (!action || action === "#") return;
 
     if (action.startsWith("http")) {
-      window.open(action, "_blank"); // Enlace externo
+      window.open(action, "_blank", "noopener,noreferrer");
     } else {
-      navigate(action); // Ruta interna
+      navigate(action);
     }
   };
 
-  if (loading)
-    return (
-      <div className="dashboard-page">
-        <h2>Cargando tu panel...</h2>
-      </div>
-    );
+  if (loading) return <DashboardSkeleton />;
 
   if (!stats) {
     return (
       <div className="dashboard-page" style={{ textAlign: "center" }}>
         <h2>No se pudo cargar la información.</h2>
         <button
+          type="button"
           className="btn-primary"
           onClick={() => window.location.reload()}
         >
@@ -113,15 +113,19 @@ const DashboardPage = () => {
   const displayName = stats.userName || user?.name || "Usuario";
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page animate-fade-in">
       <div className="dashboard-header">
         <div>
-          <h2>¡Hola, {displayName}! 👋</h2>
+          <h2>¡Hola, {displayName}!</h2>
           <p className="header-subtitle">
-            Aquí tienes el resumen de tu futuro profesional.
+            Aquí tienes el resumen de tu camino vocacional y preparación.
           </p>
         </div>
-        <Link to="/dashboard/profile" className="btn-primary" style={{ width: "auto" }}>
+        <Link
+          to="/dashboard/profile"
+          className="btn-primary"
+          style={{ width: "auto" }}
+        >
           Mi Perfil
         </Link>
       </div>
@@ -143,8 +147,8 @@ const DashboardPage = () => {
             <div className="stat-value focus-value">{careerFocus}</div>
             <p style={{ color: "var(--text-secondary)", marginBottom: "20px" }}>
               {stats.testCompleted
-                ? "Estás en camino. Revisa las universidades y mejora tus skills."
-                : "El primer paso es descubrir qué te apasiona realmente."}
+                ? "Estás en camino. Explora universidades y fortalece tus habilidades."
+                : "El primer paso es descubrir qué carrera encaja mejor contigo."}
             </p>
             <div className="focus-actions">
               <button
@@ -153,10 +157,14 @@ const DashboardPage = () => {
                   stats.testCompleted ? handleViewCourses : handleStartTest
                 }
                 className="btn-primary"
+                style={{ gap: "8px" }}
               >
-                {stats.testCompleted
-                  ? "Ver Plan de Habilidades →"
-                  : "Iniciar Test Vocacional →"}
+                <span>
+                  {stats.testCompleted
+                    ? "Ver Plan de Habilidades"
+                    : "Iniciar Test Vocacional"}
+                </span>
+                <ArrowRight size={16} />
               </button>
               {stats.testCompleted && (
                 <button
@@ -172,7 +180,9 @@ const DashboardPage = () => {
 
           <div className="stats-grid">
             <div className="stat-card mini-stat">
-              <div className="stat-icon">👤</div>
+              <div className="stat-icon">
+                <UserCheck size={22} color="var(--accent-primary)" />
+              </div>
               <div className="stat-info">
                 <div className="stat-value">{stats.profileCompletion}%</div>
                 <div className="stat-label">Perfil</div>
@@ -180,7 +190,9 @@ const DashboardPage = () => {
             </div>
 
             <div className="stat-card mini-stat">
-              <div className="stat-icon">🏫</div>
+              <div className="stat-icon">
+                <Building2 size={22} color="var(--accent-primary)" />
+              </div>
               <div className="stat-info">
                 <div className="stat-value">{stats.universityRecs}</div>
                 <div className="stat-label">Universidades</div>
@@ -188,7 +200,9 @@ const DashboardPage = () => {
             </div>
 
             <div className="stat-card mini-stat">
-              <div className="stat-icon">🧠</div>
+              <div className="stat-icon">
+                <BookOpen size={22} color="var(--accent-primary)" />
+              </div>
               <div className="stat-info">
                 <div className="stat-value">{stats.skillsCount}</div>
                 <div className="stat-label">Recursos</div>
@@ -196,16 +210,21 @@ const DashboardPage = () => {
             </div>
 
             <div className="stat-card mini-stat">
-              <div className="stat-icon">🧩</div>
+              <div className="stat-icon">
+                <Sparkles size={22} color="var(--accent-primary)" />
+              </div>
               <div className="stat-info">
-                <div className="stat-value">{stats.aptitudeScore}</div>
-                <div className="stat-label">Aptitud</div>
+                <div className="stat-value">{stats.overallProgress}%</div>
+                <div className="stat-label">Avance</div>
               </div>
             </div>
           </div>
 
           <div className="section suggestions-section">
-            <h3>💡 Recomendado para ti</h3>
+            <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Lightbulb size={18} color="var(--accent-primary)" /> Recomendado
+              para ti
+            </h3>
             <div className="suggestions-carousel">
               {stats.suggestions && stats.suggestions.length > 0 ? (
                 stats.suggestions.map((item) => (
@@ -253,7 +272,10 @@ const DashboardPage = () => {
           </div>
 
           <div className="stat-card dates-card">
-            <h3>📅 Fechas Clave (Bolivia)</h3>
+            <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Calendar size={18} color="var(--accent-primary)" /> Fechas Clave
+              (Bolivia)
+            </h3>
             <ul className="dates-list">
               {stats.importantDates && stats.importantDates.length > 0 ? (
                 (showFullCalendar

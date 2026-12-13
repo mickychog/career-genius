@@ -1,78 +1,96 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import {
+  BookOpen,
+  Brain,
+  Building2,
+  Compass,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import "./AboutPage.css";
 
 const AboutPage = () => {
   return (
     <div className="about-container animate-fade-in">
       <div className="about-header">
-        <h1>🎯 CareerGenius</h1>
+        <h1 style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+          <Compass size={32} color="var(--accent-primary)" /> CareerGenius
+        </h1>
         <p>Orientación Vocacional Inteligente para el Futuro de Bolivia</p>
       </div>
 
       <div className="features-grid">
-        {/* Feature 1: El núcleo */}
         <div className="feature-box">
-          <div className="feature-icon">🧠</div>
+          <div className="feature-icon">
+            <Brain size={28} />
+          </div>
           <h3>Test Vocacional Adaptativo</h3>
           <p>
             Olvídate de los tests aburridos. Nuestro sistema usa un algoritmo de
-            "embudo" que adapta las preguntas en tiempo real según tus
-            respuestas, profundizando en tus verdaderos intereses.
+            embudo en 3 fases que adapta las preguntas según tus respuestas para
+            profundizar en tus verdaderos intereses.
           </p>
         </div>
 
-        {/* Feature 2: IA Gemini */}
         <div className="feature-box">
-          <div className="feature-icon">✨</div>
-          <h3>Potenciado por Google Gemini</h3>
+          <div className="feature-icon">
+            <Sparkles size={28} />
+          </div>
+          <h3>Potenciado por Google Gemini 4</h3>
           <p>
-            Utilizamos el modelo de IA de Google (Gemini 2.5 Flash)
-            para analizar tu perfil y generar reportes detallados, no solo
-            resultados genéricos.
+            Utilizamos Google Gemini 4 Hydrogen vía el SDK oficial{" "}
+            <code>@google/genai</code> para analizar tu perfil y generar
+            reportes estructurados, no resultados genéricos.
           </p>
         </div>
 
-        {/* Feature 3: Contexto Local */}
         <div className="feature-box">
-          <div className="feature-icon">🇧🇴</div>
+          <div className="feature-icon">
+            <MapPin size={28} />
+          </div>
           <h3>Enfoque 100% Boliviano</h3>
           <p>
             Recomendaciones ajustadas a la realidad nacional. Sugerimos carreras
-            disponibles en universidades (UMSA, UCB, UPB) e institutos técnicos
-            reales de tu departamento.
+            disponibles en universidades (UMSA, USFX, UMSS, UAGRM, UCB, UPB) e
+            institutos técnicos reales de tu departamento.
           </p>
         </div>
 
-        {/* Feature 4: Universidades */}
         <div className="feature-box">
-          <div className="feature-icon">🏫</div>
+          <div className="feature-icon">
+            <Building2 size={28} />
+          </div>
           <h3>Buscador Universitario</h3>
           <p>
             Una vez definida tu carrera, nuestra IA busca las mejores opciones
-            de estudio en Bolivia, detallando costos, duración y requisitos de
-            admisión.
+            de estudio en Bolivia detallando costos, duración, pensum y
+            requisitos de admisión.
           </p>
         </div>
 
-        {/* Feature 5: Habilidades */}
         <div className="feature-box">
-          <div className="feature-icon">📚</div>
+          <div className="feature-icon">
+            <BookOpen size={28} />
+          </div>
           <h3>Plan de Habilidades</h3>
           <p>
             Cerramos la brecha educativa recomendándote cursos gratuitos y
-            preuniversitarios específicos para que empieces a prepararte hoy
-            mismo.
+            preuniversitarios filtrables por categoría para que empieces a
+            prepararte hoy mismo.
           </p>
         </div>
 
-        {/* Feature 6: Seguridad */}
         <div className="feature-box">
-          <div className="feature-icon">🔒</div>
+          <div className="feature-icon">
+            <ShieldCheck size={28} />
+          </div>
           <h3>Privacidad y Seguridad</h3>
           <p>
-            Tu perfil es tuyo. Gestionamos tus datos con estándares modernos de
-            encriptación y te damos control total sobre tu información.
+            Tu perfil es tuyo. Protegemos tu cuenta con contraseñas fuertes,
+            encriptación bcrypt, rate limiting y control total sobre tu
+            historial.
           </p>
         </div>
       </div>
@@ -83,9 +101,9 @@ const AboutPage = () => {
           Construido con un stack moderno para garantizar velocidad y precisión:
         </p>
         <div className="tech-logos">
-          <div className="tech-logo">Google Gemini AI</div>
-          <div className="tech-logo">React + TypeScript</div>
-          <div className="tech-logo">NestJS Backend</div>
+          <div className="tech-logo">Google Gemini 4</div>
+          <div className="tech-logo">React 19 + Vite + TypeScript</div>
+          <div className="tech-logo">NestJS 11 Backend</div>
           <div className="tech-logo">MongoDB Atlas</div>
         </div>
       </div>
