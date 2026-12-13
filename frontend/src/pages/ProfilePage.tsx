@@ -44,7 +44,7 @@ const DEPARTAMENTOS_BOLIVIA = [
 ];
 
 const ProfilePage = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -141,6 +141,7 @@ const ProfilePage = () => {
 
       await apiClient.patch("/users/me", updateDto);
       invalidateProfileCache();
+      updateUser({ name: profile.name, headline: profile.headline });
       toast.success("✅ Perfil actualizado.");
       setIsEditing(false);
     } catch (error) {
