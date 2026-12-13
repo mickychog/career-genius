@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import apiClient from "../services/api";
+import apiClient, { API_BASE_URL } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import "./AuthPage.css";
 import { toast } from "react-toastify";
@@ -25,10 +25,6 @@ const LoginPage: React.FC = () => {
   // Estados
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-
-  // Obtener la URL base de la API desde las variables de entorno
-  const API_URL =
-    process.env.REACT_APP_API_URL || "http://localhost:3000/api/v1";
 
   // 1. Efecto para manejar el Login con Google (Token en URL)
   useEffect(() => {
@@ -73,7 +69,7 @@ const LoginPage: React.FC = () => {
 
   // 3. Manejador de Botón Google
   const handleGoogleLogin = () => {
-    window.location.href = `${API_URL}/auth/google`;
+    window.location.href = `${API_BASE_URL}/auth/google`;
   };
 
   return (
