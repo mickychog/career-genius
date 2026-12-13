@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, ConflictException, UnauthorizedException, NotFoundException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -61,5 +61,22 @@ export class AuthService {
     async loginWithGoogle(googleUser: any) {
         const user = await this.usersService.findOrCreateGoogleUser(googleUser);
         return this.login(user);
+    }
+
+    async changePassword(userId: string, oldPassword: string, newPassword: string) {
+        const user = await this.usersService.findOneById(userId);
+        if (!user) {
+            throw new NotFoundException('Usuario no encontrado.');
+        }
+
+        const isPasswordValid = await user.comparePassword(oldPassword);
+        if (!isPasswordValid) {
+            throw new UnauthorizedException('La contraseña actual es incorrecta.');
+        }
+
+        user.password = newPassword;
+        await user.save();
+
+        return { message: 'Contraseña actualizada correctamente.' };
     }
 }

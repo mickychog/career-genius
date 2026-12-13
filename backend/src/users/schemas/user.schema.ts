@@ -67,6 +67,12 @@ export class User extends Document {
     @Prop({ type: [String], default: [] })
     skills: string[];
 
+    @Prop({ type: Boolean, default: false })
+    weeklyNewsletter: boolean;
+
+    @Prop({ type: String, trim: true, default: 'Universidad (4-5 años)' })
+    educationPriority: string;
+
     // ... (Aquí puedes añadir más adelante 'evaluations', 'developmentPlans', etc.)
 }
 

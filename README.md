@@ -4,7 +4,7 @@
 
 **CareerGenius** es una WebApp innovadora diseñada específicamente para
 el contexto educativo y laboral de Bolivia. Utiliza **Inteligencia
-Artificial avanzada (Google Gemini 1.5)** para ofrecer un ecosistema
+Artificial avanzada (Google Gemini 2.5 Flash)** para ofrecer un ecosistema
 completo de orientación vocacional y académica.
 
 ### 🔧 Módulos Principales
@@ -50,7 +50,7 @@ forma segura.
   -------------------------------------------------------------------------------
   Capa                  Tecnología                  Descripción
   --------------------- --------------------------- -----------------------------
-  **Frontend**          React 18                    Librería UI basada en
+  **Frontend**          React 19                    Librería UI basada en
                                                     componentes.
 
   **Lenguaje**          TypeScript                  Superset de JS con tipado
@@ -90,10 +90,10 @@ El proyecto incluye scripts de inicio rápido para automatizar el despliegue de 
 
 🪟 Opción A: Windows
 
-1. Navega a la carpeta raíz del entregable (Entregable_CareerGenius).
+1. Navega a la carpeta raíz del proyecto (`career-genius`).
 
 2. Haz doble clic en el archivo:
-Iniciar_Proyecto.bat
+`Iniciar_Proyecto.bat`
 
 3. Se abrirá una consola de comandos. Espera a que el proceso termine de levantar los servicios.
 
@@ -101,7 +101,7 @@ Iniciar_Proyecto.bat
 
 🐧 Opción B: Linux (Fedora / Ubuntu)
 
-1. Abre una terminal en la carpeta raíz del entregable.
+1. Abre una terminal en la carpeta raíz del proyecto (`career-genius`).
 
 2. Otorga permisos de ejecución al script:
 
