@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import apiClient from "../services/api";
+import apiClient, { API_BASE_URL } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import "./AuthPage.css";
 import { toast } from "react-toastify";
@@ -23,10 +23,6 @@ const RegisterPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
-
-  // Obtener la URL base de la API
-  const API_URL =
-    process.env.REACT_APP_API_URL || "http://localhost:3000/api/v1";
 
   const onSubmit: SubmitHandler<RegisterFormInputs> = async (data) => {
     const { terms, ...apiData } = data;
@@ -52,7 +48,7 @@ const RegisterPage: React.FC = () => {
 
   const handleSocialLogin = (provider: string) => {
     if (provider === "Google") {
-      window.location.href = `${API_URL}/auth/google`;
+      window.location.href = `${API_BASE_URL}/auth/google`;
     } else {
       toast.info(`El registro con ${provider} estará disponible pronto.`);
     }

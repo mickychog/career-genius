@@ -94,6 +94,13 @@
     overflow-wrap: break-word;
 }
 
+.focus-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
 .status-badge {
     font-size: 0.75rem;
     padding: 4px 10px;
@@ -124,6 +131,12 @@
     align-items: center;
     gap: 15px;
     padding: 20px;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mini-stat:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-primary);
 }
 
 .stat-icon {
