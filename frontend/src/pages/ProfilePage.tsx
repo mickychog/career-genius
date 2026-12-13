@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
+import { KeyRound, Mail, Pencil, Save, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import apiClient from "../services/api";
-import "./ProfilePage.css"; // Crearemos este CSS
+import {
+  PasswordInput,
+  PasswordStrengthMeter,
+  STRONG_PASSWORD_MESSAGE,
+  STRONG_PASSWORD_REGEX,
+} from "../components/PasswordInput";
+import "./ProfilePage.css";
 
 // Interfaz de Usuario (debe coincidir con el backend)
 interface UserProfile {
@@ -130,12 +137,16 @@ const ProfilePage = () => {
       toast.error("Ingresa tu contraseña actual.");
       return;
     }
-    if (passwordFields.newPassword !== passwordFields.confirmPassword) {
-      toast.error("Las nuevas contraseñas no coinciden.");
+    if (passwordFields.oldPassword === passwordFields.newPassword) {
+      toast.error("La nueva contraseña debe ser diferente a la actual.");
       return;
     }
-    if (passwordFields.newPassword.length < 8) {
-      toast.error("La contraseña debe tener al menos 8 caracteres.");
+    if (!STRONG_PASSWORD_REGEX.test(passwordFields.newPassword)) {
+      toast.error(STRONG_PASSWORD_MESSAGE);
+      return;
+    }
+    if (passwordFields.newPassword !== passwordFields.confirmPassword) {
+      toast.error("Las nuevas contraseñas no coinciden.");
       return;
     }
 
@@ -144,7 +155,7 @@ const ProfilePage = () => {
         oldPassword: passwordFields.oldPassword,
         newPassword: passwordFields.newPassword,
       });
-      toast.success("🔑 Contraseña actualizada correctamente.");
+      toast.success("Contraseña actualizada correctamente.");
       setPasswordFields({
         oldPassword: "",
         newPassword: "",
@@ -214,7 +225,9 @@ const ProfilePage = () => {
             {/* <p className="profile-headline">
               {profile.headline || "Rol no definido"}
             </p> */}
-            <p className="profile-email">📧 {profile.email}</p>
+            <p className="profile-email">
+              <Mail size={15} /> {profile.email}
+            </p>
           </div>
         </div>
         <div className="profile-completion-bar-wrap">
@@ -231,15 +244,24 @@ const ProfilePage = () => {
         </div>
         {isProfileIncomplete && (
           <div className="profile-alert">
-            ⚠️ Completa los campos pendientes para llevar tu perfil al 100% y
+            Completa los campos pendientes para llevar tu perfil al 100% y
             mejorar tu progreso global.
           </div>
         )}
         <button
+          type="button"
           className="btn-edit-profile"
           onClick={() => setIsEditing(!isEditing)}
         >
-          ✏️ {isEditing ? "Cancelar Edición" : "Editar Perfil"}
+          {isEditing ? (
+            <>
+              <X size={16} /> Cancelar Edición
+            </>
+          ) : (
+            <>
+              <Pencil size={16} /> Editar Perfil
+            </>
+          )}
         </button>
       </div>
 
@@ -376,11 +398,12 @@ const ProfilePage = () => {
         {isEditing && (
           <div style={{ marginTop: "30px", textAlign: "center" }}>
             <button
+              type="button"
               className="btn-primary"
               onClick={handleSaveProfile}
-              style={{ width: "auto", padding: "12px 30px" }}
+              style={{ width: "auto", padding: "12px 30px", gap: "8px" }}
             >
-              GUARDAR PERFIL
+              <Save size={16} /> Guardar Perfil
             </button>
           </div>
         )}
@@ -388,28 +411,28 @@ const ProfilePage = () => {
 
       {/* SECCIÓN 2: CAMBIAR CONTRASEÑA */}
       <div className="profile-section">
-        <h3>Cambiar Contraseña</h3>
+        <h3 className="section-heading-with-icon">
+          <KeyRound size={20} /> Cambiar Contraseña
+        </h3>
         <div className="password-grid">
-          <input
-            type="password"
-            placeholder="Contraseña Antigua"
+          <PasswordInput
+            className="info-input"
+            placeholder="Contraseña Actual"
             value={passwordFields.oldPassword}
             onChange={(e) =>
               setPasswordFields((p) => ({ ...p, oldPassword: e.target.value }))
             }
-            className="info-input"
           />
-          <input
-            type="password"
-            placeholder="Nueva Contraseña (mín. 8)"
+          <PasswordInput
+            className="info-input"
+            placeholder="Nueva Contraseña"
             value={passwordFields.newPassword}
             onChange={(e) =>
               setPasswordFields((p) => ({ ...p, newPassword: e.target.value }))
             }
-            className="info-input"
           />
-          <input
-            type="password"
+          <PasswordInput
+            className="info-input"
             placeholder="Confirmar Nueva Contraseña"
             value={passwordFields.confirmPassword}
             onChange={(e) =>
@@ -418,11 +441,12 @@ const ProfilePage = () => {
                 confirmPassword: e.target.value,
               }))
             }
-            className="info-input"
           />
         </div>
+        <PasswordStrengthMeter password={passwordFields.newPassword} />
         <div style={{ marginTop: "20px", textAlign: "right" }}>
           <button
+            type="button"
             className="btn-secondary"
             onClick={handlePasswordChange}
             style={{ width: "auto", padding: "12px 30px" }}

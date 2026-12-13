@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Compass, Rocket, ShieldCheck } from "lucide-react";
 import apiClient, { API_BASE_URL } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { PasswordInput } from "../components/PasswordInput";
 import "./AuthPage.css";
 import { toast } from "react-toastify";
 
@@ -11,7 +13,27 @@ interface LoginFormInputs {
   password: string;
 }
 
-// Añadimos el tipo de retorno explícito para asegurar que TS sepa que es un componente
+const GoogleIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.07.72-2.44 1.15-4.05 1.15-3.12 0-5.76-2.11-6.7-4.94H1.3v3.09A12 12 0 0 0 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.61H1.3a12 12 0 0 0 0 10.78l4-3.09z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.61l4 3.09c.94-2.83 3.58-4.94 6.7-4.94z"
+    />
+  </svg>
+);
+
 const LoginPage: React.FC = () => {
   const {
     register,
@@ -22,11 +44,9 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Estados
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // 1. Efecto para manejar el Login con Google (Token en URL)
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const token = params.get("token");
@@ -34,12 +54,11 @@ const LoginPage: React.FC = () => {
     if (token) {
       localStorage.setItem("token", token);
 
-      // Validamos el token obteniendo el perfil
       apiClient
         .get("/users/me")
         .then((res) => {
           login(token, res.data);
-          toast.success(`¡Acceso con Google exitoso!`);
+          toast.success("¡Acceso con Google exitoso!");
           navigate("/dashboard", { replace: true });
         })
         .catch(() => {
@@ -48,7 +67,6 @@ const LoginPage: React.FC = () => {
     }
   }, [location, login, navigate]);
 
-  // 2. Manejador de Login con Email/Password
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     setIsLoading(true);
     setApiError(null);
@@ -56,7 +74,7 @@ const LoginPage: React.FC = () => {
     try {
       const response = await apiClient.post("/auth/login", data);
       login(response.data.access_token, response.data.user);
-      toast.success(`¡Bienvenido de vuelta!`);
+      toast.success("¡Bienvenido de vuelta!");
       navigate("/dashboard");
     } catch (error: any) {
       const msg = error.response?.data?.message || "Credenciales incorrectas.";
@@ -67,7 +85,6 @@ const LoginPage: React.FC = () => {
     }
   };
 
-  // 3. Manejador de Botón Google
   const handleGoogleLogin = () => {
     window.location.href = `${API_BASE_URL}/auth/google`;
   };
@@ -84,10 +101,21 @@ const LoginPage: React.FC = () => {
             </p>
             <ul className="benefits-list">
               <li>
-                <span className="benefit-icon">🚀</span>
+                <span className="benefit-icon">
+                  <Rocket size={22} />
+                </span>
                 <div>
                   <strong>Continúa tu progreso</strong>
-                  <span>Retoma tus tests y cursos.</span>
+                  <span>Retoma tus tests, universidades y cursos.</span>
+                </div>
+              </li>
+              <li>
+                <span className="benefit-icon">
+                  <ShieldCheck size={22} />
+                </span>
+                <div>
+                  <strong>Perfil protegido</strong>
+                  <span>Tus recomendaciones y avances se guardan de forma segura.</span>
                 </div>
               </li>
             </ul>
@@ -97,7 +125,9 @@ const LoginPage: React.FC = () => {
 
         <div className="auth-form-side">
           <div className="form-header">
-            <div className="auth-logo">🎯 CareerGenius</div>
+            <div className="auth-logo">
+              <Compass size={26} /> CareerGenius
+            </div>
             <h2>Iniciar Sesión</h2>
             <p>Ingresa tus credenciales para continuar.</p>
           </div>
@@ -110,20 +140,27 @@ const LoginPage: React.FC = () => {
               <input
                 id="email"
                 type="email"
+                autoComplete="email"
                 className={`form-input ${errors.email ? "input-error" : ""}`}
                 placeholder="tu@email.com"
-                {...register("email", { required: "Requerido" })}
+                {...register("email", { required: "El correo es requerido" })}
               />
+              {errors.email && (
+                <p className="error-msg">{errors.email.message}</p>
+              )}
             </div>
             <div className="form-group">
               <label htmlFor="password">Contraseña</label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
-                className={`form-input ${errors.password ? "input-error" : ""}`}
+                autoComplete="current-password"
+                hasError={Boolean(errors.password)}
                 placeholder="••••••••"
-                {...register("password", { required: "Requerido" })}
+                {...register("password", { required: "La contraseña es requerida" })}
               />
+              {errors.password && (
+                <p className="error-msg">{errors.password.message}</p>
+              )}
             </div>
 
             <button
@@ -145,7 +182,7 @@ const LoginPage: React.FC = () => {
               onClick={handleGoogleLogin}
               className="social-btn"
             >
-              <span style={{ fontSize: "1.2rem" }}>🇬</span> Google
+              <GoogleIcon /> Google
             </button>
           </div>
 

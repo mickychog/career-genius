@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, UnauthorizedException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -64,6 +64,10 @@ export class AuthService {
     }
 
     async changePassword(userId: string, oldPassword: string, newPassword: string) {
+        if (oldPassword === newPassword) {
+            throw new BadRequestException('La nueva contraseña debe ser diferente a la actual.');
+        }
+
         const user = await this.usersService.findOneById(userId);
         if (!user) {
             throw new NotFoundException('Usuario no encontrado.');

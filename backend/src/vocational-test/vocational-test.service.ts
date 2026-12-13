@@ -443,6 +443,7 @@ export class VocationalTestService {
             // Invalidar caché de cursos y universidades de la carrera anterior
             session.savedCourses = [];
             session.savedUniversities = [];
+            session.savedUniversitiesByRegion = {};
         }
         return session.save();
     }

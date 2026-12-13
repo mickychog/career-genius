@@ -73,6 +73,9 @@ export class TestSession extends Document {
     @Prop({ type: [Object], default: [] })
     savedUniversities: any[];
 
+    @Prop({ type: Object, default: {} })
+    savedUniversitiesByRegion?: Record<string, any[]>;
+
     @Prop({ type: [Object], default: [] })
     savedCourses: any[];
 

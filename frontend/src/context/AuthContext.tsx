@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useState, useEffect } from "react";
+import { toast } from "react-toastify";
 import apiClient from "../services/api";
 
 interface AuthContextType {
@@ -37,6 +38,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     loadUserFromToken();
   }, [token]);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setToken(null);
+      setUser(null);
+      toast.warning("Tu sesión expiró. Por favor inicia sesión nuevamente.", {
+        toastId: "session-expired",
+      });
+    };
+
+    window.addEventListener("auth:expired", handleSessionExpired);
+    return () => {
+      window.removeEventListener("auth:expired", handleSessionExpired);
+    };
+  }, []);
 
   const login = useCallback((newToken: string, newUser: any) => {
     localStorage.setItem("token", newToken);

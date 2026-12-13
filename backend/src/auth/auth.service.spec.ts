@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { UserRole } from '../users/schemas/user.schema';
@@ -76,6 +76,12 @@ describe('AuthService', () => {
       expect.objectContaining({ role: UserRole.STUDENT }),
     );
     expect(result.user.role).toBe(UserRole.STUDENT);
+  });
+
+  it('should reject changePassword when newPassword equals oldPassword', async () => {
+    await expect(
+      service.changePassword('user-123', 'SamePass1!', 'SamePass1!'),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('should reject changePassword when oldPassword is incorrect', async () => {
