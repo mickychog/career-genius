@@ -460,6 +460,15 @@ export class VocationalTestService {
         };
     }
 
+    async resetUserHistory(userId: string) {
+        const result = await this.testSessionModel.deleteMany({ user: userId }).exec();
+        this.logger.log(`Historial vocacional eliminado para usuario ${userId} (${result.deletedCount} sesiones).`);
+        return {
+            message: 'Historial vocacional eliminado correctamente.',
+            deletedCount: result.deletedCount || 0,
+        };
+    }
+
     // --- HELPER DE ALEATORIZACIÓN ---
     private formatResponse(session: TestSession & Document, questionsDocs: any[]): StartTestResponse {
         // 1. Mapeamos y Aleatorizamos Opciones

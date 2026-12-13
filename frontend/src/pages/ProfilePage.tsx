@@ -126,6 +126,10 @@ const ProfilePage = () => {
 
   // 3. Manejadores para Cambio de Contraseña
   const handlePasswordChange = async () => {
+    if (!passwordFields.oldPassword) {
+      toast.error("Ingresa tu contraseña actual.");
+      return;
+    }
     if (passwordFields.newPassword !== passwordFields.confirmPassword) {
       toast.error("Las nuevas contraseñas no coinciden.");
       return;
@@ -136,18 +140,21 @@ const ProfilePage = () => {
     }
 
     try {
-      // Aquí iría el llamado al endpoint PATCH /auth/change-password
-      // Este endpoint debe ser creado en el AuthController
-      toast.success("🔑 Contraseña cambiada correctamente (Simulación).");
+      await apiClient.patch("/auth/change-password", {
+        oldPassword: passwordFields.oldPassword,
+        newPassword: passwordFields.newPassword,
+      });
+      toast.success("🔑 Contraseña actualizada correctamente.");
       setPasswordFields({
         oldPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
-    } catch (error) {
-      toast.error(
-        "Error al cambiar contraseña (Contraseña antigua incorrecta)."
-      );
+    } catch (error: any) {
+      const msg =
+        error.response?.data?.message ||
+        "Error al cambiar contraseña (verifica tu contraseña actual).";
+      toast.error(Array.isArray(msg) ? msg.join("; ") : msg);
     }
   };
 

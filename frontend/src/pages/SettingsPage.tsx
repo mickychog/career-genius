@@ -48,10 +48,13 @@ const SettingsPage = () => {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
-  // --- ESTADO DE NOTIFICACIONES ---
+  // --- ESTADO DE NOTIFICACIONES Y PREFERENCIAS ---
   const [notifications, setNotifications] = useState<NotificationState>({
     weeklyNewsletter: false,
-  }); // <-- Declaración de estado
+  });
+  const [educationPriority, setEducationPriority] = useState<string>(
+    "Universidad (4-5 años)"
+  );
 
   // Estado inicial MÍNIMO (se pobla en useEffect)
   const [profile, setProfile] = useState<UserProfile>({
@@ -96,6 +99,12 @@ const SettingsPage = () => {
           summary: profileData.summary || "",
           birthDate: formattedDate,
         });
+        setNotifications({
+          weeklyNewsletter: Boolean(profileData.weeklyNewsletter),
+        });
+        if (profileData.educationPriority) {
+          setEducationPriority(profileData.educationPriority);
+        }
       } catch (error) {
         console.error("Error cargando datos de configuración:", error);
         // Si falla la carga, asumimos que no hay datos y quitamos el loading
@@ -170,8 +179,16 @@ const SettingsPage = () => {
     }
   };
 
-  const handleFocusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    toast.info(`Prioridad establecida en: ${e.target.value}`);
+  const handleFocusChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newPriority = e.target.value;
+    setEducationPriority(newPriority);
+    try {
+      await apiClient.patch("/users/me", { educationPriority: newPriority });
+      toast.success(`Prioridad guardada: ${newPriority}`);
+    } catch (error) {
+      console.error("Error guardando prioridad educativa:", error);
+      toast.error("No se pudo guardar tu prioridad educativa.");
+    }
   };
 
   const handleLogout = () => {
@@ -179,21 +196,39 @@ const SettingsPage = () => {
     toast.info("Sesión cerrada.");
   };
 
-  const handleResetVocationalData = () => {
+  const handleResetVocationalData = async () => {
     if (
       window.confirm(
-        "¿Estás seguro de que quieres borrar tu historial de test y empezar de nuevo?"
+        "¿Estás seguro de que quieres borrar tu historial de test y empezar de nuevo? Esta acción no se puede deshacer."
       )
     ) {
-      toast.success(
-        "Historial vocacional borrado (Simulación). ¡Listo para un nuevo test!"
-      );
+      try {
+        await apiClient.delete("/vocational-test/history");
+        setStatusData({
+          hasCompletedTest: false,
+          selectedCareer: null,
+          sessionId: null,
+        });
+        toast.success(
+          "Historial vocacional eliminado. ¡Listo para un nuevo test!"
+        );
+      } catch (error) {
+        console.error("Error eliminando historial vocacional:", error);
+        toast.error("No se pudo eliminar el historial vocacional.");
+      }
     }
   };
 
-  const toggleNotification = (key: keyof NotificationState) => {
-    setNotifications((prev) => ({ ...prev, [key]: !prev[key] }));
-    toast.info(`Configuración de notificación guardada.`);
+  const toggleNotification = async (key: keyof NotificationState) => {
+    const nextValue = !notifications[key];
+    setNotifications((prev) => ({ ...prev, [key]: nextValue }));
+    try {
+      await apiClient.patch("/users/me", { [key]: nextValue });
+      toast.success("Configuración de notificación guardada.");
+    } catch (error) {
+      setNotifications((prev) => ({ ...prev, [key]: !nextValue }));
+      toast.error("No se pudo guardar la preferencia de notificación.");
+    }
   };
 
   if (loadingProfile)
@@ -413,10 +448,18 @@ const SettingsPage = () => {
               (corta).
             </div>
           </div>
-          <select className="toggle-select" onChange={handleFocusChange}>
-            <option>Universidad (4-5 años)</option>
-            <option>Instituto Técnico (2-3 años)</option>
-            <option>Emprendimiento/Oficio (Capacitación)</option>
+          <select
+            className="toggle-select"
+            value={educationPriority}
+            onChange={handleFocusChange}
+          >
+            <option value="Universidad (4-5 años)">Universidad (4-5 años)</option>
+            <option value="Instituto Técnico (2-3 años)">
+              Instituto Técnico (2-3 años)
+            </option>
+            <option value="Emprendimiento/Oficio (Capacitación)">
+              Emprendimiento/Oficio (Capacitación)
+            </option>
           </select>
         </div>
       </div>

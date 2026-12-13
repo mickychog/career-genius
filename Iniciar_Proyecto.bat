@@ -20,8 +20,8 @@ ECHO.
 ECHO [2/4] Levantando servicios (Backend + Frontend + BD)...
 ECHO Esto puede tardar unos minutos la primera vez...
 
-cd 01_Codigo_Fuente
-docker-compose up -d
+cd /d "%~dp0"
+docker compose up -d 2>nul || docker-compose up -d
 
 IF %ERRORLEVEL% NEQ 0 (
     ECHO [ERROR] Fallo al levantar docker-compose.

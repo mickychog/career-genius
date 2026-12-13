@@ -28,11 +28,16 @@ echo ""
 echo "[2/4] Levantando servicios (Backend + Frontend + BD)..."
 echo "Esto puede tardar unos minutos la primera vez..."
 
-# Cambiar al directorio del código fuente
-cd 01_Codigo_Fuente || { echo "No se encuentra la carpeta 01_Codigo_Fuente"; exit 1; }
+# Ejecutar desde la carpeta raíz del script
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR" || exit 1
 
-# Levantar contenedores
-sudo docker-compose up -d
+# Levantar contenedores (soporta docker compose v2 o docker-compose v1)
+if docker compose version &> /dev/null; then
+    docker compose up -d
+else
+    docker-compose up -d
+fi
 
 if [ $? -ne 0 ]; then
     echo "[ERROR] Fallo al levantar docker-compose."
