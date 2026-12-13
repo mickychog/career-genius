@@ -55,6 +55,12 @@ export class User extends Document {
     @Prop({ type: String, trim: true })
     summary: string; // Un resumen o "bio"
 
+    @Prop({ type: String, trim: true, default: '' })
+    phone: string; // Teléfono de contacto
+
+    @Prop({ type: String, trim: true, default: '' })
+    location: string; // Departamento de residencia en Bolivia
+
     @Prop({ type: String, default: '' })
     profilePictureUrl: string;
 

@@ -46,41 +46,49 @@ const UniversitySearchPage = () => {
   const [selectedRegion, setSelectedRegion] = useState("Bolivia");
   const [selectedUni, setSelectedUni] = useState<University | null>(null);
 
-  // Función para cargar datos
-  const fetchUniversities = async (region: string) => {
-    setLoading(true);
-    try {
-      // Enviamos la región como query param
-      const response = await apiClient.get(
-        "/university-search/recommendations",
-        {
-          params: { region },
-        }
-      );
-      setCareerName(response.data.career);
-      setUniversities(response.data.recommendations);
-    } catch (error: any) {
-      if (error.response && error.response.status === 404) {
-        setNoTestFound(true);
-      } else {
-        toast.error("Error al buscar universidades. Intenta más tarde.");
-        console.error(error);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Carga inicial
+  // Cargar universidades cada vez que cambia la región seleccionada
   useEffect(() => {
-    fetchUniversities(selectedRegion);
-  }, []); // Solo al montar, usa el estado inicial 'Bolivia'
+    let isCancelled = false;
+
+    const fetchUniversities = async () => {
+      setLoading(true);
+      try {
+        const response = await apiClient.get(
+          "/university-search/recommendations",
+          {
+            params: { region: selectedRegion },
+          }
+        );
+        if (!isCancelled) {
+          setCareerName(response.data.career);
+          setUniversities(response.data.recommendations);
+        }
+      } catch (error: any) {
+        if (!isCancelled) {
+          if (error.response && error.response.status === 404) {
+            setNoTestFound(true);
+          } else {
+            toast.error("Error al buscar universidades. Intenta más tarde.");
+            console.error(error);
+          }
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchUniversities();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedRegion]);
 
   // Manejador del cambio de select
   const handleRegionChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newRegion = e.target.value;
-    setSelectedRegion(newRegion);
-    fetchUniversities(newRegion); // Recargar datos con la nueva región
+    setSelectedRegion(e.target.value);
   };
 
   if (loading)

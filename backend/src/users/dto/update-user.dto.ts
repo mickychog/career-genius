@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsDateString, IsEnum, IsNumberString, MaxLength } from 'class-validator';
+import { IsString, IsOptional, IsDateString, IsEnum, Matches, MaxLength } from 'class-validator';
 import { UserGender } from '../schemas/user.schema'; // Asegúrate de que UserGender esté bien definido
 
 export class UpdateUserDto {
@@ -19,9 +19,10 @@ export class UpdateUserDto {
     @IsString()
     summary?: string;
 
-    @ApiProperty({ description: 'Teléfono (solo números)' })
+    @ApiProperty({ description: 'Teléfono (Ej: +59171234567 o 71234567)' })
     @IsOptional()
-    @IsNumberString()
+    @IsString()
+    @Matches(/^\+?[0-9\s\-()]{6,20}$/, { message: 'El teléfono debe contener un formato válido (6 a 20 dígitos, puede incluir +591)' })
     phone?: string;
 
     @ApiProperty({ description: 'Departamento de residencia (Ej: La Paz, Santa Cruz)' })

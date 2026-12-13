@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { randomBytes } from 'crypto';
 import { User, UserDocument, UserRole } from './schemas/user.schema';
 import { CreateUserDto } from '../auth/dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -57,7 +58,7 @@ export class UsersService {
             userId,
             { $set: updateUserDto },
             { new: true, runValidators: true } // new: true devuelve el documento actualizado
-        ).exec();
+        ).select('-password').exec();
 
         if (!user) {
             throw new NotFoundException('Usuario no encontrado.');
@@ -74,14 +75,13 @@ export class UsersService {
 
         if (!user) {
             // 2. Si no existe, crearlo
-            console.log(`Creando usuario nuevo desde Google: ${email}`);
+            const fullName = [firstName, lastName].filter(Boolean).join(' ').trim() || email.split('@')[0];
             user = new this.userModel({
                 email,
-                name: `${firstName} ${lastName}`,
-                // Generamos una contraseña aleatoria porque Google maneja la auth
-                password: Math.random().toString(36).slice(-8),
+                name: fullName,
+                // Contraseña aleatoria criptográficamente segura porque Google maneja la auth
+                password: randomBytes(24).toString('hex'),
                 role: UserRole.STUDENT, // Rol por defecto
-                // Podrías agregar un campo 'isGoogleAccount: true' en tu esquema si quisieras
             });
             await user.save();
         }

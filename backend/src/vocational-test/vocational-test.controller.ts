@@ -4,10 +4,11 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { VocationalTestService } from './vocational-test.service';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { SubmitAnswerDto } from './dto/submit-answer.dto';
-import { Roles } from '../auth/decorators/roles.decorator'; // Si quieres proteger la generación
-import { UserRole } from '../users/schemas/user.schema';   // Si quieres proteger la generación
-import { RolesGuard } from '../auth/guards/roles.guard';   // Si quieres proteger la generación
-import { GetUser } from 'src/common/decorators/get-user.decorator';
+import { SaveDemographicsDto } from './dto/save-demographics.dto';
+import { SelectCareerDto } from './dto/select-career.dto';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '../users/schemas/user.schema';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 @ApiTags('vocational-test') // Agrupa en Swagger
 @ApiBearerAuth() // Indica que las rutas requieren autenticación JWT
@@ -19,8 +20,8 @@ export class VocationalTestController {
      * Endpoint (potencialmente solo para admin) para generar y guardar preguntas desde IA.
      */
     @Post('generate-questions')
-    // @UseGuards(JwtAuthGuard, RolesGuard) // Descomenta para proteger
-    // @Roles(UserRole.ADMIN)              // Descomenta para proteger (requiere rol admin)
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
     @ApiOperation({ summary: '(Admin) Genera preguntas masivas por categorías para Bolivia' })
     @ApiQuery({ name: 'target', required: false, description: 'Meta total de preguntas (default: 200)', type: Number })
     @ApiResponse({ status: 201, description: 'Preguntas generadas y guardadas.' })
@@ -52,7 +53,7 @@ export class VocationalTestController {
     async saveDemographics(
         @Param('sessionId') sessionId: string,
         @Req() req: { user: JwtUserPayload },
-        @Body() body: { age: number, gender: string }
+        @Body() body: SaveDemographicsDto
     ) {
         const userId = req.user.sub;
         await this.vocationalTestService.updateDemographics(sessionId, userId, body.age, body.gender);
@@ -121,7 +122,7 @@ export class VocationalTestController {
     async selectCareer(
         @Param('sessionId') sessionId: string,
         @Request() req,
-        @Body() body: { careerName: string }
+        @Body() body: SelectCareerDto
     ) {
         const userId = req.user.sub;
         return this.vocationalTestService.selectCareer(sessionId, userId, body.careerName);
