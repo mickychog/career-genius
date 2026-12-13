@@ -17,21 +17,22 @@
     z-index: 1000;
 
     /* El efecto "no cuadrado" */
-    background-color: rgba(255, 255, 255, 0.95);
+    background-color: var(--bg-header);
     /* Casi opaco */
     backdrop-filter: blur(10px);
     /* Efecto de cristal */
-    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+    border-bottom: 1px solid var(--border-color);
     /* Borde sutil */
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    box-shadow: var(--shadow-sm);
     /* Sombra muy suave */
+    transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 /* Logo */
 .header-logo {
     font-size: 1.5rem;
     font-weight: 800;
-    color: #667eea;
+    color: var(--accent-primary);
     text-decoration: none;
     letter-spacing: -0.5px;
     transition: transform 0.2s;
@@ -52,21 +53,48 @@
     /* Más espacio entre elementos */
 }
 
+/* Botón Modo Claro / Oscuro */
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface-subtle);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+    border-color: var(--accent-primary);
+    background-color: var(--accent-soft);
+    transform: translateY(-1px);
+}
+
+.theme-toggle-icon {
+    font-size: 1rem;
+    line-height: 1;
+}
+
 /* Saludo de usuario */
 .user-greeting {
     font-weight: 600;
-    color: #4a5568;
+    color: var(--text-secondary);
     font-size: 0.95rem;
-    background: #f7fafc;
+    background: var(--bg-surface-subtle);
     padding: 6px 12px;
     border-radius: 20px;
     /* Pill shape */
-    border: 1px solid #edf2f7;
+    border: 1px solid var(--border-color);
 }
 
 /* Enlaces de texto (Login) */
 .nav-link {
-    color: #4a5568;
+    color: var(--text-secondary);
     text-decoration: none;
     font-weight: 600;
     font-size: 0.95rem;
@@ -75,7 +103,7 @@
 }
 
 .nav-link:not(.register-link):hover {
-    color: #667eea;
+    color: var(--accent-primary);
 }
 
 /* Botón CTA (Registrarse) - Redondo y moderno */
@@ -108,7 +136,7 @@
 }
 
 .logout-button:hover {
-    background-color: #fff5f5;
+    background-color: var(--danger-bg);
 }
 
 /* Responsive: Ajustes para móvil */
@@ -117,9 +145,14 @@
         padding: 0 20px;
     }
 
-    .user-greeting {
+    .user-greeting,
+    .theme-toggle-label {
         display: none;
-        /* Ocultar saludo en móvil si falta espacio */
+        /* Ocultar texto en móvil para mantener limpio el header */
+    }
+
+    .theme-toggle-btn {
+        padding: 8px 10px;
     }
 
     .header-nav {

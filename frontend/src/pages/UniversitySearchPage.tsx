@@ -105,7 +105,7 @@ const UniversitySearchPage = () => {
         <div className="no-test-state">
           <div className="no-test-icon">🎓</div>
           <h2>¡Aún no conocemos tu perfil!</h2>
-          <p style={{ marginBottom: "30px", color: "#718096" }}>
+          <p style={{ marginBottom: "30px", color: "var(--text-secondary)" }}>
             Para recomendarte universidades, primero necesitamos saber qué
             carrera es ideal para ti.
           </p>
@@ -179,12 +179,12 @@ const UniversitySearchPage = () => {
               ×
             </button>
 
-            <h2 style={{ color: "#2d3748", marginBottom: "5px" }}>
+            <h2 style={{ color: "var(--text-primary)", marginBottom: "5px" }}>
               {selectedUni.name}
             </h2>
             <p
               style={{
-                color: "#667eea",
+                color: "var(--accent-primary)",
                 fontWeight: "bold",
                 marginBottom: "20px",
               }}
@@ -192,7 +192,7 @@ const UniversitySearchPage = () => {
               {selectedUni.type} - {selectedUni.city}
             </p>
 
-            <p style={{ lineHeight: "1.6", color: "#4a5568" }}>
+            <p style={{ lineHeight: "1.6", color: "var(--text-secondary)" }}>
               {selectedUni.details.description}
             </p>
 

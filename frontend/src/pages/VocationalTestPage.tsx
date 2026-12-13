@@ -276,13 +276,13 @@ const VocationalTestPage = () => {
           style={{ textAlign: "center" }}
         >
           <div style={{ fontSize: "4rem", marginBottom: "20px" }}>🎓</div>
-          <h2 style={{ color: "#2d3748", marginBottom: "10px" }}>
+          <h2 style={{ color: "var(--text-primary)", marginBottom: "10px" }}>
             Ya tienes una carrera elegida
           </h2>
           <div
             style={{
-              background: "#eef2ff",
-              color: "#667eea",
+              background: "var(--accent-soft)",
+              color: "var(--accent-primary)",
               padding: "20px",
               borderRadius: "15px",
               fontWeight: "bold",

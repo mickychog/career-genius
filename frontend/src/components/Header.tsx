@@ -2,10 +2,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import "./Header.css"; // Crearemos este CSS
+import { useTheme } from "../context/ThemeContext";
+import "./Header.css";
 
 const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   return (
     <header className="app-header">
@@ -13,6 +15,19 @@ const Header = () => {
         🎯 CareerGenius
       </Link>
       <nav className="header-nav">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="theme-toggle-btn"
+          aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+        >
+          <span className="theme-toggle-icon">{isDark ? "☀️" : "🌙"}</span>
+          <span className="theme-toggle-label">
+            {isDark ? "Claro" : "Oscuro"}
+          </span>
+        </button>
+
         {isAuthenticated && user ? (
           <>
             <span className="user-greeting">Hola, {user.name}</span>

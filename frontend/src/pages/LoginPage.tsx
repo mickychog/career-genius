@@ -143,28 +143,11 @@ const LoginPage: React.FC = () => {
           <div className="divider">
             <span>o continúa con</span>
           </div>
-          <div
-            className="social-login-buttons"
-            style={{
-              display: "flex",
-              gap: "10px",
-              justifyContent: "center",
-              marginBottom: "20px",
-            }}
-          >
+          <div className="social-login-buttons">
             <button
+              type="button"
               onClick={handleGoogleLogin}
               className="social-btn"
-              style={{
-                border: "1px solid #e2e8f0",
-                background: "white",
-                padding: "10px 20px",
-                borderRadius: "8px",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-              }}
             >
               <span style={{ fontSize: "1.2rem" }}>🇬</span> Google
             </button>

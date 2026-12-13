@@ -141,7 +141,7 @@ const DashboardPage = () => {
               </div>
             </div>
             <div className="stat-value focus-value">{careerFocus}</div>
-            <p style={{ color: "#718096", marginBottom: "20px" }}>
+            <p style={{ color: "var(--text-secondary)", marginBottom: "20px" }}>
               {stats.testCompleted
                 ? "Estás en camino. Revisa las universidades y mejora tus skills."
                 : "El primer paso es descubrir qué te apasiona realmente."}
@@ -225,7 +225,7 @@ const DashboardPage = () => {
             <div
               className="circular-progress"
               style={{
-                background: `conic-gradient(#667eea ${stats.overallProgress}%, #e2e8f0 0deg)`,
+                background: `conic-gradient(var(--accent-primary) ${stats.overallProgress}%, var(--border-color) 0deg)`,
               }}
             >
               <div className="circle-inner">
