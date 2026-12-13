@@ -46,9 +46,8 @@ jobs:
       - name: Build NestJS backend
         run: npm run build
 
-      - name: Run backend smoke tests
-        # TODO: Cambiar a `npm test` una vez se agreguen mocks a los *.spec.ts restantes
-        run: npx jest src/app.controller.spec.ts
+      - name: Run backend unit tests
+        run: npm test
 
   frontend:
     name: Frontend CI (React)

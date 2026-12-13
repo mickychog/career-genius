@@ -34,12 +34,20 @@ interface DashboardStats {
   importantDates: ImportantDate[];
 }
 
+const EXTRA_BOLIVIA_DATES: ImportantDate[] = [
+  { date: "10 MAR", event: "Admisión USFX (Sucre - Preuniversitario)" },
+  { date: "25 MAR", event: "Examen PSA UMSS (Cochabamba)" },
+  { date: "15 ABR", event: "Inscripciones UAGRM (Santa Cruz - CUP/PSA)" },
+  { date: "05 JUL", event: "Admisión Segundo Semestre (Públicas y Privadas)" },
+];
+
 const DashboardPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [showFullCalendar, setShowFullCalendar] = useState(false);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -236,7 +244,10 @@ const DashboardPage = () => {
             <h3>📅 Fechas Clave (Bolivia)</h3>
             <ul className="dates-list">
               {stats.importantDates && stats.importantDates.length > 0 ? (
-                stats.importantDates.map((item, idx) => (
+                (showFullCalendar
+                  ? [...stats.importantDates, ...EXTRA_BOLIVIA_DATES]
+                  : stats.importantDates
+                ).map((item, idx) => (
                   <li key={idx}>
                     <span className="date">{item.date}</span>
                     <span className="event">{item.event}</span>
@@ -248,7 +259,15 @@ const DashboardPage = () => {
                 </li>
               )}
             </ul>
-            <button className="btn-text">Ver calendario completo</button>
+            <button
+              type="button"
+              className="btn-text"
+              onClick={() => setShowFullCalendar((prev) => !prev)}
+            >
+              {showFullCalendar
+                ? "Ver menos fechas"
+                : "Ver calendario completo"}
+            </button>
           </div>
         </div>
       </div>

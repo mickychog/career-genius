@@ -1,5 +1,5 @@
 // backend/src/vocational-test/vocational-test.controller.ts
-import { Controller, Post, UseGuards, Request, Req, Body, Param, Get, Query, ParseIntPipe, DefaultValuePipe } from '@nestjs/common';
+import { Controller, Post, Delete, UseGuards, Request, Req, Body, Param, Get, Query, ParseIntPipe, DefaultValuePipe } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { VocationalTestService } from './vocational-test.service';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
@@ -135,6 +135,15 @@ export class VocationalTestController {
     async getStatus(@Request() req) {
         const userId = req.user.sub;
         return this.vocationalTestService.getUserTestStatus(userId);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Delete('history')
+    @ApiOperation({ summary: 'Elimina el historial de tests vocacionales del usuario autenticado' })
+    @ApiResponse({ status: 200, description: 'Historial vocacional eliminado correctamente.' })
+    async resetHistory(@Request() req) {
+        const userId = req.user.sub;
+        return this.vocationalTestService.resetUserHistory(userId);
     }
 }
 

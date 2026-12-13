@@ -1,6 +1,7 @@
-import { Controller, Post, Body, UseGuards, Request, Get, Req, Res } from '@nestjs/common';
+import { Controller, Post, Patch, Body, UseGuards, Request, Get, Req, Res } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { LoginUserDto } from './dto/login-user.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -49,6 +50,20 @@ export class AuthController {
     getProfile(@Request() req) {
         // req.user es inyectado por JwtStrategy
         return req.user;
+    }
+
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
+    @Patch('change-password')
+    @ApiOperation({ summary: 'Cambiar la contraseña del usuario autenticado' })
+    @ApiResponse({ status: 200, description: 'Contraseña actualizada correctamente.' })
+    @ApiResponse({ status: 401, description: 'Contraseña actual incorrecta.' })
+    changePassword(@Request() req, @Body() changePasswordDto: ChangePasswordDto) {
+        return this.authService.changePassword(
+            req.user.sub,
+            changePasswordDto.oldPassword,
+            changePasswordDto.newPassword,
+        );
     }
 
     // --- Ejemplo de Ruta Protegida por Rol ---

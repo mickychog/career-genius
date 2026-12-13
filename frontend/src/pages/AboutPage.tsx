@@ -27,7 +27,7 @@ const AboutPage = () => {
           <div className="feature-icon">✨</div>
           <h3>Potenciado por Google Gemini</h3>
           <p>
-            Utilizamos el modelo de IA más avanzado de Google (Gemini 1.5 Flash)
+            Utilizamos el modelo de IA de Google (Gemini 2.5 Flash)
             para analizar tu perfil y generar reportes detallados, no solo
             resultados genéricos.
           </p>

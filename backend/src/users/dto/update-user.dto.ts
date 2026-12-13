@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsDateString, IsEnum, Matches, MaxLength } from 'class-validator';
+import { IsString, IsOptional, IsDateString, IsEnum, IsBoolean, Matches, MaxLength } from 'class-validator';
 import { UserGender } from '../schemas/user.schema'; // Asegúrate de que UserGender esté bien definido
 
 export class UpdateUserDto {
@@ -39,4 +39,15 @@ export class UpdateUserDto {
     @IsOptional()
     @IsEnum(UserGender)
     gender?: UserGender;
+
+    @ApiProperty({ description: 'Recibir newsletter semanal', required: false })
+    @IsOptional()
+    @IsBoolean()
+    weeklyNewsletter?: boolean;
+
+    @ApiProperty({ description: 'Prioridad educativa (Universidad, Instituto Técnico, Emprendimiento)', required: false })
+    @IsOptional()
+    @IsString()
+    @MaxLength(100)
+    educationPriority?: string;
 }
