@@ -243,6 +243,54 @@
 }
 
 /* Redes Sociales */
+.divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 24px 0 18px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.divider span {
+    padding: 0 12px;
+}
+
+.social-login-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.social-btn {
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface-subtle);
+    color: var(--text-primary);
+    padding: 10px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+
+.social-btn:hover {
+    border-color: var(--accent-primary);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+}
+
 .social-buttons button {
     height: 50px;
     /* Botones sociales más altos */

@@ -101,7 +101,7 @@ const SkillsDevelopmentPage = () => {
       <div className="skills-header">
         <h2>
           Plan de Desarrollo:{" "}
-          <span style={{ color: "#667eea" }}>{careerName}</span>
+          <span style={{ color: "var(--accent-primary)" }}>{careerName}</span>
         </h2>
         <p>
           Hemos seleccionado estos {courses.length} recursos gratuitos para que

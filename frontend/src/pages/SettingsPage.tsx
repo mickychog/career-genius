@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { getTestStatus } from "../services/api";
 import apiClient from "../services/api";
@@ -46,6 +47,7 @@ interface NotificationState {
 
 const SettingsPage = () => {
   const { logout, user } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   // --- ESTADO DE NOTIFICACIONES Y PREFERENCIAS ---
@@ -466,7 +468,29 @@ const SettingsPage = () => {
 
       {/* SECCIÓN 3: SEGURIDAD Y CUENTA */}
       <div className="settings-section">
-        <h3>🔒 Seguridad y Notificaciones</h3>
+        <h3>🔒 Seguridad, Apariencia y Notificaciones</h3>
+
+        <div className="setting-item">
+          <div className="setting-info">
+            <div className="setting-title">Modo Oscuro</div>
+            <div className="setting-description">
+              Cambia entre apariencia clara y oscura para mayor comodidad visual.
+            </div>
+          </div>
+          <div
+            role="switch"
+            aria-checked={isDark}
+            tabIndex={0}
+            className={`toggle-switch ${isDark ? "active" : ""}`}
+            onClick={toggleTheme}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggleTheme();
+              }
+            }}
+          ></div>
+        </div>
 
         <div className="setting-item">
           <div className="setting-info">

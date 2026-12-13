@@ -210,40 +210,14 @@ const RegisterPage: React.FC = () => {
             <span>o regístrate con</span>
           </div>
 
-          <div
-            className="social-login-buttons"
-            style={{
-              display: "flex",
-              gap: "10px",
-              justifyContent: "center",
-              marginBottom: "20px",
-            }}
-          >
+          <div className="social-login-buttons">
             <button
               type="button"
               onClick={() => handleSocialLogin("Google")}
               className="social-btn"
-              style={{
-                border: "1px solid #e2e8f0",
-                background: "white",
-                padding: "10px 20px",
-                borderRadius: "8px",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-              }}
             >
               <span style={{ fontSize: "1.2rem" }}>🇬</span>
-              <span
-                style={{
-                  fontSize: "0.9rem",
-                  color: "#4a5568",
-                  fontWeight: 600,
-                }}
-              >
-                Google
-              </span>
+              <span>Google</span>
             </button>
 
             {/* <button

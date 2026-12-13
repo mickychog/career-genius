@@ -1,13 +1,580 @@
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-page: #f7fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f1f5f9;
+  --bg-header: rgba(255, 255, 255, 0.94);
+  --bg-sidebar: #1e293b;
+  --bg-input: #f9fafb;
+  --bg-input-focus: #ffffff;
+  --bg-overlay: rgba(255, 255, 255, 0.95);
+
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+
+  --border-color: #e2e8f0;
+  --border-subtle: #edf2f7;
+
+  --accent-primary: #667eea;
+  --accent-secondary: #764ba2;
+  --accent-soft: #eef2ff;
+  --accent-text: #5a67d8;
+
+  --danger-bg: #fff5f5;
+  --danger-text: #c53030;
+  --danger-border: #feb2b2;
+
+  --warning-bg: #fffaf0;
+  --warning-border: #f6ad55;
+  --warning-text: #c05621;
+
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #0b1120;
+  --bg-surface: #131c31;
+  --bg-surface-subtle: #1b2640;
+  --bg-header: rgba(11, 17, 32, 0.9);
+  --bg-sidebar: #090e1a;
+  --bg-input: #0f172a;
+  --bg-input-focus: #162038;
+  --bg-overlay: rgba(11, 17, 32, 0.94);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-color: #24324d;
+  --border-subtle: #1d2a42;
+
+  --accent-primary: #818cf8;
+  --accent-secondary: #a78bfa;
+  --accent-soft: rgba(129, 140, 248, 0.16);
+  --accent-text: #a5b4fc;
+
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --danger-text: #fca5a5;
+  --danger-border: rgba(239, 68, 68, 0.45);
+
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.45);
+  --warning-text: #fcd34d;
+
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
 body {
   margin: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-page);
+}
+
+.app-main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.not-found-page {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+}
+
+/* =========================================================
+   COBERTURA GLOBAL DE MODO OSCURO PARA TODAS LAS PANTALLAS
+   ========================================================= */
+
+[data-theme="dark"] .dashboard-main-content,
+[data-theme="dark"] .dashboard-page,
+[data-theme="dark"] .settings-container,
+[data-theme="dark"] .auth-page-container,
+[data-theme="dark"] .value-section {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .sidebar {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+}
+
+[data-theme="dark"] .mobile-nav-bar {
+  background: var(--bg-surface);
+  border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .hamburger-btn {
+  color: var(--text-primary);
+}
+
+/* HomePage */
+[data-theme="dark"] .home-container {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .hero-section {
+  background: linear-gradient(to bottom, #0f172a, #0b1120);
+}
+
+[data-theme="dark"] .hero-badge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+[data-theme="dark"] .hero-title,
+[data-theme="dark"] .stat-number,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] .feature-card h3,
+[data-theme="dark"] .value-content h2,
+[data-theme="dark"] .mockup-title {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .highlight {
+  color: var(--accent-primary);
+  background: linear-gradient(120deg, rgba(129, 140, 248, 0.25) 0%, rgba(129, 140, 248, 0.25) 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 40%;
+  background-position: 0 90%;
+}
+
+[data-theme="dark"] .hero-subtitle,
+[data-theme="dark"] .stat-desc,
+[data-theme="dark"] .feature-card p,
+[data-theme="dark"] .value-content p,
+[data-theme="dark"] .value-list li,
+[data-theme="dark"] .mockup-subtitle {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .hero-stats {
+  border-top-color: var(--border-color);
+}
+
+[data-theme="dark"] .features-section {
+  background: var(--bg-page);
+}
+
+[data-theme="dark"] .hero-card-mockup,
+[data-theme="dark"] .feature-card,
+[data-theme="dark"] .value-content {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .mockup-avatar {
+  background: var(--accent-soft);
+}
+
+[data-theme="dark"] .mockup-line {
+  background: var(--bg-surface-subtle);
+}
+
+[data-theme="dark"] .icon-purple {
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] .icon-blue {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .icon-green {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+/* AboutPage */
+[data-theme="dark"] .about-container {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .about-header h1,
+[data-theme="dark"] .about-header h2,
+[data-theme="dark"] .feature-box h3,
+[data-theme="dark"] .tech-section h2,
+[data-theme="dark"] .testimonials h2,
+[data-theme="dark"] .testimonial h4,
+[data-theme="dark"] .cta-section h2 {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .about-header p,
+[data-theme="dark"] .feature-box p,
+[data-theme="dark"] .tech-section p,
+[data-theme="dark"] .testimonial p {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .feature-box,
+[data-theme="dark"] .testimonial {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .tech-logo {
+  background: var(--bg-surface-subtle);
+  border-color: var(--border-color);
+  color: var(--accent-text);
+}
+
+/* Auth (Login / Register) */
+[data-theme="dark"] .auth-card,
+[data-theme="dark"] .auth-form-side {
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+[data-theme="dark"] .auth-card {
+  border: 1px solid var(--border-color);
+}
+
+[data-theme="dark"] .form-header h2 {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .form-header p,
+[data-theme="dark"] .form-group label,
+[data-theme="dark"] .form-check,
+[data-theme="dark"] .auth-footer {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .form-input {
+  background-color: var(--bg-input);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .form-input:focus {
+  background-color: var(--bg-input-focus);
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .input-error {
+  border-color: var(--danger-border);
+  background-color: var(--danger-bg);
+}
+
+[data-theme="dark"] .api-error-banner {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+/* Dashboard */
+[data-theme="dark"] .dashboard-header h2,
+[data-theme="dark"] .focus-value,
+[data-theme="dark"] .stat-value,
+[data-theme="dark"] .suggestion-card h4,
+[data-theme="dark"] .circle-inner,
+[data-theme="dark"] .progress-card h3,
+[data-theme="dark"] .dates-card h3 {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .header-subtitle,
+[data-theme="dark"] .stat-label,
+[data-theme="dark"] .suggestions-section h3,
+[data-theme="dark"] .dates-list .event {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .suggestion-card {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .focus-card {
+  background: linear-gradient(135deg, #131c31 0%, #1a2644 100%);
+  border-left-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .stat-icon {
+  background: var(--accent-soft);
+}
+
+[data-theme="dark"] .circle-inner {
+  background: var(--bg-surface);
+}
+
+[data-theme="dark"] .status-badge.pending {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+[data-theme="dark"] .status-badge.done {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .dates-list .date {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* Vocational Test & Results */
+[data-theme="dark"] .analysis-overlay {
+  background: var(--bg-overlay);
+}
+
+[data-theme="dark"] .analysis-content h2,
+[data-theme="dark"] .test-title,
+[data-theme="dark"] .question-text,
+[data-theme="dark"] .age-input,
+[data-theme="dark"] .career-name,
+[data-theme="dark"] .markdown-box h3 {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .analysis-content p,
+[data-theme="dark"] .hint-text,
+[data-theme="dark"] .career-reason,
+[data-theme="dark"] .markdown-box {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .question-card,
+[data-theme="dark"] .career-card,
+[data-theme="dark"] .markdown-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .test-progress,
+[data-theme="dark"] .loading-bar-container {
+  background: var(--bg-surface-subtle);
+}
+
+[data-theme="dark"] .option {
+  background: var(--bg-surface-subtle);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .option:hover {
+  background: #223052;
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .option.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-text);
+}
+
+[data-theme="dark"] .age-input {
+  background: transparent;
+  border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .phase-specific {
+  background-color: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .phase-confirm {
+  background-color: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .career-duration {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* University Search & Skills Development */
+[data-theme="dark"] .uni-header h2,
+[data-theme="dark"] .uni-name,
+[data-theme="dark"] .detail-value,
+[data-theme="dark"] .no-test-state h2,
+[data-theme="dark"] .skills-header h2,
+[data-theme="dark"] .course-title {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .uni-header p,
+[data-theme="dark"] .uni-city,
+[data-theme="dark"] .uni-summary,
+[data-theme="dark"] .detail-label,
+[data-theme="dark"] .filter-container label,
+[data-theme="dark"] .skills-header p,
+[data-theme="dark"] .course-desc {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .uni-card,
+[data-theme="dark"] .no-test-state,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .skills-header,
+[data-theme="dark"] .course-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .btn-details,
+[data-theme="dark"] .pensum-tag {
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .detail-row {
+  border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .region-select,
+[data-theme="dark"] .btn-page-nav,
+[data-theme="dark"] .btn-page-number {
+  background: var(--bg-input);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .btn-page-nav:hover:not(:disabled),
+[data-theme="dark"] .btn-page-number:hover {
+  background: var(--bg-surface-subtle);
+  border-color: var(--accent-primary);
+  color: var(--accent-text);
+}
+
+[data-theme="dark"] .badge-publica {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .badge-privada {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .badge-tecnico,
+[data-theme="dark"] .badge-instituto {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+/* Profile & Settings */
+[data-theme="dark"] .profile-header-card,
+[data-theme="dark"] .profile-section,
+[data-theme="dark"] .settings-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .profile-name,
+[data-theme="dark"] .profile-section h3,
+[data-theme="dark"] .settings-header h2,
+[data-theme="dark"] .settings-section h3,
+[data-theme="dark"] .info-value,
+[data-theme="dark"] .setting-title {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .profile-headline,
+[data-theme="dark"] .profile-email,
+[data-theme="dark"] .settings-header p,
+[data-theme="dark"] .info-label,
+[data-theme="dark"] .setting-description {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .profile-section h3,
+[data-theme="dark"] .settings-section h3,
+[data-theme="dark"] .info-field,
+[data-theme="dark"] .setting-item {
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .info-input,
+[data-theme="dark"] .toggle-select,
+[data-theme="dark"] .password-grid input {
+  background: var(--bg-input);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .profile-alert {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+[data-theme="dark"] .toggle-switch {
+  background: #334155;
+}
+
+[data-theme="dark"] .danger-zone {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .danger-zone h4 {
+  color: var(--warning-text);
+}
+
+/* Botones secundarios y de contorno en modo oscuro */
+[data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .btn-edit,
+[data-theme="dark"] .btn-edit-profile,
+[data-theme="dark"] .btn-save-career {
+  background: transparent;
+  color: var(--accent-text);
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .btn-secondary:hover,
+[data-theme="dark"] .btn-edit:hover,
+[data-theme="dark"] .btn-edit-profile:hover {
+  background: var(--accent-soft);
+}
+
+[data-theme="dark"] .btn-save-career:hover {
+  background: var(--accent-primary);
+  color: #0b1120;
+}
+
+[data-theme="dark"] .btn-text,
+[data-theme="dark"] .link-highlight,
+[data-theme="dark"] .career-highlight {
+  color: var(--accent-primary);
 }
