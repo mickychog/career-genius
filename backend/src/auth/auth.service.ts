@@ -2,7 +2,7 @@ import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/co
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { CreateUserDto } from './dto/create-user.dto';
-import { User, UserDocument } from '../users/schemas/user.schema';
+import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
 
 @Injectable()
 export class AuthService {
@@ -43,7 +43,15 @@ export class AuthService {
             throw new ConflictException('El correo electrónico ya está en uso');
         }
 
-        const user = await this.usersService.create(createUserDto);
+        const safeRole =
+            createUserDto.role === UserRole.PROFESSIONAL
+                ? UserRole.PROFESSIONAL
+                : UserRole.STUDENT;
+
+        const user = await this.usersService.create({
+            ...createUserDto,
+            role: safeRole,
+        });
 
         // Convertir a objeto plano
         const userObject = user.toObject();

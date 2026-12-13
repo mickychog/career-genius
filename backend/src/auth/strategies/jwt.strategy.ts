@@ -35,6 +35,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         return {
             sub: user._id.toString(), // Asegúrate de que sub sea el ID
             email: user.email,
+            name: user.name,
             role: user.role
         };
     }

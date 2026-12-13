@@ -366,7 +366,8 @@ const SettingsPage = () => {
           <div className="setting-info">
             <div className="setting-title">Carrera Seleccionada</div>
             <div className="setting-description">
-              Tu foco actual: **{statusData?.selectedCareer || "No definida"}**
+              Tu foco actual:{" "}
+              <strong>{statusData?.selectedCareer || "No definida"}</strong>
             </div>
           </div>
           {/* El botón redirige a búsqueda de universidades, donde el usuario puede seleccionar otra carrera (foco) */}

@@ -76,9 +76,8 @@ jobs:
 
       - name: Build React frontend
         env:
-          # Evita que warnings preexistentes de ESLint en CRA rompan el build;
-          # errores de TypeScript y Webpack siguen fallando el pipeline.
-          CI: false
+          # Mismo modo estricto que Vercel: warnings de ESLint fallan el build
+          CI: true
         run: npm run build
 
   promote-dev-to-main:

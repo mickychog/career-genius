@@ -85,7 +85,7 @@ if (type === 'GENERAL') {
                 return [];
             } else if (type === 'SPECIFIC' && category) {
                 prompt = `
-Genera ${count} preguntas de opción múltiple (con 5 opciones) para un estudiante de secundaria en Bolivia.
+Genera ${count} preguntas de opción múltiple (con 4 opciones) para un estudiante de secundaria en Bolivia.
 Categoría: **${category}**.
 ${boliviaContext}
 
@@ -187,7 +187,13 @@ ${answersJson}
     async getUniversityRecommendations(careerName: string, region: string = 'Nacional'): Promise<UniversityRecommendation[]> {
         this.logger.log(`Buscando universidades para: ${careerName} en ${region}`);
 
-        const regionContext = region === 'Nacional'
+        const normalizedRegion = region.trim().toLowerCase();
+        const isNational =
+            normalizedRegion === 'nacional' ||
+            normalizedRegion === 'bolivia' ||
+            normalizedRegion === 'nacional (bolivia)';
+
+        const regionContext = isNational
             ? "en toda Bolivia (prioriza las mejores del país)."
             : `específicamente en el departamento de **${region}** o ciudades muy cercanas. Si no hay buenas opciones ahí, sugiere las mejores del país indicando que son de otro lugar.`;
 
