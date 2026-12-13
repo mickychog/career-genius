@@ -155,20 +155,23 @@ export class AiService {
             throw new Error('GEMINI_API_KEY no está definida en las variables de entorno');
         }
         this.genAI = new GoogleGenAI({ apiKey });
-        // gemini-2.5-flash fue deprecado; usamos gemini-4-hydrogen por defecto (configurable vía GEMINI_MODEL)
-        this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-4-hydrogen';
+        // gemini-2.5-flash fue deprecado; usamos gemini-3.5-flash-lite por defecto (más rápido y económico, configurable vía GEMINI_MODEL)
+        this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
     }
 
     private async generateStructuredJson<T>(
         prompt: string,
         schema: Record<string, unknown>,
     ): Promise<T> {
+        // gemini-3.5-flash-lite soporta 'minimal'; los modelos gemini-4-* requieren al menos 'low'
+        const thinkingLevel = this.modelName.startsWith('gemini-4') ? 'low' : 'minimal';
+
         const interaction = await this.genAI.interactions.create({
             model: this.modelName,
             input: prompt,
             store: false,
             generation_config: {
-                thinking_level: 'low',
+                thinking_level: thinkingLevel,
             },
             response_format: {
                 type: 'text',
