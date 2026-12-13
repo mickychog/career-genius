@@ -40,4 +40,50 @@ describe('AiService', () => {
       }).compile(),
     ).rejects.toThrow('GEMINI_API_KEY no está definida en las variables de entorno');
   });
+
+  it('should call interactions.create with gemini-4-hydrogen and JSON schema on analyzeTestResults', async () => {
+    const mockAnalysis = {
+      profile: 'Innovador Tecnológico',
+      careers: [
+        {
+          name: 'Ingeniería de Sistemas',
+          duration: '5 años - UMSA',
+          reason: 'Alta afinidad tecnológica.',
+        },
+      ],
+      report: '### Superpoderes\nPensamiento analítico.',
+    };
+
+    const createSpy = jest.fn().mockResolvedValue({
+      output_text: JSON.stringify(mockAnalysis),
+    });
+    (service as any).genAI = { interactions: { create: createSpy } };
+
+    const result = await service.analyzeTestResults('[{"pregunta":"p1","respuesta":"r1"}]');
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-4-hydrogen',
+        store: false,
+        response_format: expect.objectContaining({
+          type: 'text',
+          mime_type: 'application/json',
+        }),
+      }),
+    );
+    expect(result).toEqual(mockAnalysis);
+  });
+
+  it('should treat Bolivia as national scope in getUniversityRecommendations', async () => {
+    const createSpy = jest.fn().mockResolvedValue({
+      output_text: JSON.stringify([]),
+    });
+    (service as any).genAI = { interactions: { create: createSpy } };
+
+    await service.getUniversityRecommendations('Ingeniería de Sistemas', 'Bolivia');
+
+    const callArg = createSpy.mock.calls[0][0];
+    expect(callArg.input).toContain('en toda Bolivia');
+    expect(callArg.input).not.toContain('departamento de **Bolivia**');
+  });
 });

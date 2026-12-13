@@ -9,6 +9,7 @@ import { SelectCareerDto } from './dto/select-career.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/schemas/user.schema';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('vocational-test') // Agrupa en Swagger
 @ApiBearerAuth() // Indica que las rutas requieren autenticación JWT
@@ -20,6 +21,7 @@ export class VocationalTestController {
      * Endpoint (potencialmente solo para admin) para generar y guardar preguntas desde IA.
      */
     @Post('generate-questions')
+    @Throttle({ default: { ttl: 60000, limit: 2 } })
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({ summary: '(Admin) Genera preguntas masivas por categorías para Bolivia' })
@@ -88,6 +90,7 @@ export class VocationalTestController {
      * Finaliza la sesión de test activa para el usuario.
      */
     @UseGuards(JwtAuthGuard)
+    @Throttle({ default: { ttl: 60000, limit: 5 } })
     @Post(':sessionId/finish')
     @ApiOperation({ summary: 'Finaliza la sesión de test y calcula el resultado' })
     @ApiParam({ name: 'sessionId', description: 'ID de la sesión de test activa' })
