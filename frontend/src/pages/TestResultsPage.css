@@ -191,6 +191,44 @@
     color: white;
 }
 
+/* Next Steps Banner */
+.next-steps-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-left: 5px solid var(--accent-primary);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 45px;
+    box-shadow: var(--shadow-sm);
+}
+
+.next-steps-eyebrow {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent-primary);
+    margin-bottom: 4px;
+}
+
+.next-steps-text h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: var(--text-primary);
+}
+
+.next-steps-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
 /* Analysis Section */
 .markdown-box {
     background: white;

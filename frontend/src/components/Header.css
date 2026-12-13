@@ -92,16 +92,40 @@
     line-height: 1;
 }
 
-/* Saludo de usuario */
+/* Saludo de usuario clicable con avatar */
 .user-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-weight: 600;
-    color: var(--text-secondary);
-    font-size: 0.95rem;
+    color: var(--text-primary);
+    font-size: 0.9rem;
     background: var(--bg-surface-subtle);
-    padding: 6px 12px;
-    border-radius: 20px;
-    /* Pill shape */
+    padding: 4px 12px 4px 5px;
+    border-radius: 999px;
     border: 1px solid var(--border-color);
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.user-greeting:hover {
+    border-color: var(--accent-primary);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+}
+
+.user-avatar-chip {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 /* Enlaces de texto (Login) */
@@ -160,10 +184,15 @@
         padding: 0 20px;
     }
 
-    .user-greeting,
-    .theme-toggle-label {
+    .user-greeting-text,
+    .theme-toggle-label,
+    .nav-link-about {
         display: none;
         /* Ocultar texto en móvil para mantener limpio el header */
+    }
+
+    .user-greeting {
+        padding: 4px;
     }
 
     .theme-toggle-btn {

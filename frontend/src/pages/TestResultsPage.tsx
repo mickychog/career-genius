@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
+  ArrowRight,
+  BookOpen,
+  Building2,
   CheckCircle2,
   Clock,
   GraduationCap,
@@ -183,6 +186,33 @@ const TestResultsPage = () => {
             );
           })}
       </div>
+
+      {selectedCareer && (
+        <div className="next-steps-banner no-print">
+          <div className="next-steps-text">
+            <span className="next-steps-eyebrow">Siguiente paso recomendado</span>
+            <h3>Continúa tu camino en {selectedCareer}</h3>
+          </div>
+          <div className="next-steps-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => navigate("/dashboard/university-search")}
+              style={{ gap: "8px" }}
+            >
+              <Building2 size={16} /> Explorar Universidades <ArrowRight size={15} />
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => navigate("/dashboard/skills-development")}
+              style={{ gap: "8px" }}
+            >
+              <BookOpen size={16} /> Ver Plan de Cursos
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="analysis-section">
         <h2 className="section-title" style={{ display: "flex", alignItems: "center", gap: "10px" }}>

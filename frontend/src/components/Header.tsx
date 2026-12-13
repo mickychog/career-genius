@@ -9,6 +9,11 @@ const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
 
+  const rawName = user?.name?.trim();
+  const displayName =
+    rawName || user?.email?.split("@")[0] || "Usuario";
+  const avatarInitial = displayName.charAt(0).toUpperCase();
+
   return (
     <header className="app-header">
       <Link to={isAuthenticated ? "/dashboard" : "/"} className="header-logo">
@@ -33,16 +38,26 @@ const Header = () => {
           </span>
         </button>
 
-        {isAuthenticated && user ? (
+        {isAuthenticated ? (
           <>
-            <span className="user-greeting">Hola, {user.name}</span>
-            <button onClick={logout} className="logout-button">
+            <Link
+              to="/dashboard/profile"
+              className="user-greeting"
+              title="Ir a Mi Perfil"
+            >
+              <span className="user-avatar-chip">{avatarInitial}</span>
+              <span className="user-greeting-text">Hola, {displayName}</span>
+            </Link>
+            <button type="button" onClick={logout} className="logout-button">
               <LogOut size={16} />
               <span>Salir</span>
             </button>
           </>
         ) : (
           <>
+            <Link to="/about" className="nav-link nav-link-about">
+              Acerca de
+            </Link>
             <Link to="/login" className="nav-link">
               Iniciar Sesión
             </Link>

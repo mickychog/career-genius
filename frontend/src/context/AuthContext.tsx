@@ -1,7 +1,12 @@
 import React, { createContext, useCallback, useContext, useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import apiClient from "../services/api";
-import { clearAllCache } from "../services/cache";
+import {
+  CACHE_KEYS,
+  CACHE_TTL,
+  clearAllCache,
+  setCached,
+} from "../services/cache";
 
 const USER_STORAGE_KEY = "career-genius-user";
 
@@ -10,6 +15,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   login: (token: string, user: any) => void;
+  updateUser: (partial: Record<string, any>) => void;
   logout: () => void;
   isLoading: boolean;
 }
@@ -47,9 +53,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       try {
-        const response = await apiClient.get("/auth/profile");
-        if (!isCancelled) {
+        // /users/me siempre devuelve name, email, role y perfil completo
+        const response = await apiClient.get("/users/me");
+        if (!isCancelled && response.data) {
           setUser(response.data);
+          setCached(CACHE_KEYS.USER_PROFILE, response.data, CACHE_TTL.SHORT);
           try {
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.data));
           } catch {
@@ -109,6 +117,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(false);
   }, []);
 
+  const updateUser = useCallback((partial: Record<string, any>) => {
+    setUser((prev: any) => {
+      const next = { ...(prev || {}), ...partial };
+      try {
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignorar error de quota
+      }
+      return next;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem(USER_STORAGE_KEY);
@@ -125,6 +145,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         token,
         isAuthenticated: !!token,
         login,
+        updateUser,
         logout,
         isLoading,
       }}
