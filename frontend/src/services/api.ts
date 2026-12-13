@@ -1,9 +1,12 @@
 import axios from 'axios';
 
 // Lógica para seleccionar la URL:
-// 1. Si existe la variable de entorno (Producción/Configuración manual), usa esa.
-// 2. Si no, usa localhost (Desarrollo por defecto).
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api/v1';
+// 1. Usa VITE_API_URL o REACT_APP_API_URL (compatible con Vercel actual).
+// 2. Si no existe, usa localhost (Desarrollo por defecto).
+export const API_BASE_URL =
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.REACT_APP_API_URL ||
+    'http://localhost:3000/api/v1';
 
 
 const apiClient = axios.create({

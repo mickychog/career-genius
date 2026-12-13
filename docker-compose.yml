@@ -30,6 +30,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: dev
     container_name: career-genius-frontend
     ports:
       - "3001:3001" # Mapea puerto local 3001 al contenedor 3001

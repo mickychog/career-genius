@@ -185,9 +185,22 @@ const ProfilePage = () => {
       </div>
     );
 
-  // Verificación simple de campos mínimos
-  const isProfileIncomplete =
-    !profile.name || !profile.headline || !profile.birthDate;
+  // Cálculo de completitud del perfil (alineado con los 6 campos del backend)
+  const completionFields = [
+    profile.name,
+    profile.headline,
+    profile.location,
+    profile.birthDate,
+    profile.phone,
+    profile.gender,
+  ];
+  const filledCount = completionFields.filter(
+    (v) => v && v.trim() !== ""
+  ).length;
+  const completionPercent = Math.round(
+    (filledCount / completionFields.length) * 100
+  );
+  const isProfileIncomplete = completionPercent < 100;
 
   return (
     <div className="profile-container animate-fade-in">
@@ -204,10 +217,22 @@ const ProfilePage = () => {
             <p className="profile-email">📧 {profile.email}</p>
           </div>
         </div>
+        <div className="profile-completion-bar-wrap">
+          <div className="profile-completion-meta">
+            <span>Completitud del perfil</span>
+            <strong>{completionPercent}%</strong>
+          </div>
+          <div className="profile-completion-track">
+            <div
+              className="profile-completion-fill"
+              style={{ width: `${completionPercent}%` }}
+            />
+          </div>
+        </div>
         {isProfileIncomplete && (
           <div className="profile-alert">
-            ⚠️ Tu perfil está incompleto. Edita ahora para obtener mejores
-            recomendaciones.
+            ⚠️ Completa los campos pendientes para llevar tu perfil al 100% y
+            mejorar tu progreso global.
           </div>
         )}
         <button

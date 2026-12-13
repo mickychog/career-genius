@@ -61,6 +61,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           </NavLink>
         </li>
 
+        {/* Perfil Personal */}
+        <li>
+          <NavLink to="/dashboard/profile" onClick={handleLinkClick}>
+            👤 Mi Perfil
+          </NavLink>
+        </li>
+
         {/* Configuración */}
         <li>
           <NavLink to="/dashboard/settings" onClick={handleLinkClick}>

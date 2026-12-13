@@ -146,16 +146,28 @@ const DashboardPage = () => {
                 ? "Estás en camino. Revisa las universidades y mejora tus skills."
                 : "El primer paso es descubrir qué te apasiona realmente."}
             </p>
-            <button
-              onClick={
-                stats.testCompleted ? handleViewCourses : handleStartTest
-              }
-              className="btn-secondary"
-            >
-              {stats.testCompleted
-                ? "Ver Plan de Habilidades →"
-                : "Iniciar Test Vocacional →"}
-            </button>
+            <div className="focus-actions">
+              <button
+                type="button"
+                onClick={
+                  stats.testCompleted ? handleViewCourses : handleStartTest
+                }
+                className="btn-primary"
+              >
+                {stats.testCompleted
+                  ? "Ver Plan de Habilidades →"
+                  : "Iniciar Test Vocacional →"}
+              </button>
+              {stats.testCompleted && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard/university-search")}
+                  className="btn-secondary"
+                >
+                  Explorar Universidades
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="stats-grid">
