@@ -4,7 +4,7 @@
 
 **CareerGenius** es una WebApp innovadora diseñada específicamente para
 el contexto educativo y laboral de Bolivia. Utiliza **Inteligencia
-Artificial avanzada (Google Gemini 2.5 Flash)** para ofrecer un ecosistema
+Artificial avanzada (Google Gemini 4 Hydrogen)** para ofrecer un ecosistema
 completo de orientación vocacional y académica.
 
 ### 🔧 Módulos Principales
@@ -62,7 +62,7 @@ forma segura.
   **Base de Datos**     MongoDB                     Base NoSQL, usando MongoDB
                                                     Atlas.
 
-  **IA**                Google Gemini 2.5           Modelo para análisis y
+  **IA**                Google Gemini 4           Modelo para análisis y
                                                     generación inteligente.
 
   **Infraestructura**   Docker                      Contenerización y despliegue

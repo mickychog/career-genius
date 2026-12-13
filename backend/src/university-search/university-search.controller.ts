@@ -2,6 +2,7 @@ import { Controller, Get, UseGuards, Request, Query } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UniversitySearchService } from './university-search.service';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('university-search')
 @ApiBearerAuth()
@@ -10,6 +11,7 @@ export class UniversitySearchController {
     constructor(private readonly universitySearchService: UniversitySearchService) { }
 
     @UseGuards(JwtAuthGuard)
+    @Throttle({ default: { ttl: 60000, limit: 10 } })
     @Get('recommendations')
     @ApiOperation({ summary: 'Obtiene universidades recomendadas basadas en el último test vocacional' })
     @ApiQuery({ name: 'region', required: false, description: 'Departamento o región (ej. La Paz)', example: 'La Paz' })

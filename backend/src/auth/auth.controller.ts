@@ -11,7 +11,8 @@ import { Roles } from './decorators/roles.decorator';
 import { UserRole } from '../users/schemas/user.schema';
 import { RolesGuard } from './guards/roles.guard';
 import { AuthGuard } from '@nestjs/passport';
-import { ConfigService } from '@nestjs/config'; 
+import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('auth') // Agrupa endpoints en Swagger
 @Controller('auth')
@@ -21,6 +22,7 @@ export class AuthController {
         private configService: ConfigService
     ) { }
 
+    @Throttle({ default: { ttl: 60000, limit: 5 } })
     @Post('register')
     @ApiOperation({ summary: 'Registrar un nuevo usuario' })
     @ApiResponse({ status: 201, description: 'Usuario registrado exitosamente.', type: LoginResponseDto })
@@ -30,6 +32,7 @@ export class AuthController {
     }
 
     // Usamos el LocalAuthGuard para validar credenciales
+    @Throttle({ default: { ttl: 60000, limit: 10 } })
     @UseGuards(LocalAuthGuard)
     @Post('login')
     @ApiOperation({ summary: 'Iniciar sesión' })
@@ -53,6 +56,7 @@ export class AuthController {
     }
 
     @ApiBearerAuth()
+    @Throttle({ default: { ttl: 60000, limit: 5 } })
     @UseGuards(JwtAuthGuard)
     @Patch('change-password')
     @ApiOperation({ summary: 'Cambiar la contraseña del usuario autenticado' })

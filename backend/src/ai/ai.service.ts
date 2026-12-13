@@ -1,13 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 
 // Define una interfaz para la estructura esperada de la pregunta
 export interface GeneratedQuestion {
     question: string;
     options: string[];
 }
-
 
 // Interfaz para el resultado de análisis
 export interface AnalysisResult {
@@ -45,10 +44,109 @@ export interface CourseRecommendation {
     difficulty: 'Básico' | 'Intermedio';
 }
 
+const QUESTIONS_JSON_SCHEMA = {
+    type: 'array',
+    items: {
+        type: 'object',
+        properties: {
+            question: { type: 'string' },
+            options: {
+                type: 'array',
+                items: { type: 'string' },
+            },
+        },
+        required: ['question', 'options'],
+    },
+};
+
+const ANALYSIS_JSON_SCHEMA = {
+    type: 'object',
+    properties: {
+        profile: { type: 'string' },
+        careers: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    name: { type: 'string' },
+                    duration: { type: 'string' },
+                    reason: { type: 'string' },
+                },
+                required: ['name', 'duration', 'reason'],
+            },
+        },
+        report: { type: 'string' },
+    },
+    required: ['profile', 'careers', 'report'],
+};
+
+const UNIVERSITIES_JSON_SCHEMA = {
+    type: 'array',
+    items: {
+        type: 'object',
+        properties: {
+            name: { type: 'string' },
+            type: {
+                type: 'string',
+                enum: ['Pública', 'Privada', 'Instituto Técnico'],
+            },
+            city: { type: 'string' },
+            summary: { type: 'string' },
+            details: {
+                type: 'object',
+                properties: {
+                    years: { type: 'string' },
+                    admissionType: { type: 'string' },
+                    approxCost: { type: 'string' },
+                    ranking: { type: 'string' },
+                    employmentIndex: { type: 'string' },
+                    curriculumHighlights: {
+                        type: 'array',
+                        items: { type: 'string' },
+                    },
+                    description: { type: 'string' },
+                },
+                required: [
+                    'years',
+                    'admissionType',
+                    'approxCost',
+                    'ranking',
+                    'employmentIndex',
+                    'curriculumHighlights',
+                    'description',
+                ],
+            },
+        },
+        required: ['name', 'type', 'city', 'summary', 'details'],
+    },
+};
+
+const COURSES_JSON_SCHEMA = {
+    type: 'array',
+    items: {
+        type: 'object',
+        properties: {
+            title: { type: 'string' },
+            platform: { type: 'string' },
+            type: {
+                type: 'string',
+                enum: ['Preuniversitario', 'Fundamentos', 'Habilidad Blanda'],
+            },
+            description: { type: 'string' },
+            searchQuery: { type: 'string' },
+            difficulty: {
+                type: 'string',
+                enum: ['Básico', 'Intermedio'],
+            },
+        },
+        required: ['title', 'platform', 'type', 'description', 'searchQuery', 'difficulty'],
+    },
+};
 
 @Injectable()
 export class AiService {
-    private genAI: GoogleGenerativeAI;
+    private readonly genAI: GoogleGenAI;
+    private readonly modelName: string;
     private readonly logger = new Logger(AiService.name);
 
     constructor(private configService: ConfigService) {
@@ -56,22 +154,48 @@ export class AiService {
         if (!apiKey) {
             throw new Error('GEMINI_API_KEY no está definida en las variables de entorno');
         }
-        this.genAI = new GoogleGenerativeAI(apiKey);
+        this.genAI = new GoogleGenAI({ apiKey });
+        // gemini-2.5-flash fue deprecado; usamos gemini-4-hydrogen por defecto (configurable vía GEMINI_MODEL)
+        this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-4-hydrogen';
+    }
+
+    private async generateStructuredJson<T>(
+        prompt: string,
+        schema: Record<string, unknown>,
+    ): Promise<T> {
+        const interaction = await this.genAI.interactions.create({
+            model: this.modelName,
+            input: prompt,
+            store: false,
+            generation_config: {
+                thinking_level: 'low',
+            },
+            response_format: {
+                type: 'text',
+                mime_type: 'application/json',
+                schema,
+            },
+        });
+
+        const jsonText = interaction.output_text;
+        if (!jsonText) {
+            throw new Error('La IA devolvió una respuesta vacía.');
+        }
+        return JSON.parse(jsonText) as T;
     }
 
     /**
-     * Genera preguntas vocacionales basadas en una categoría específica y el contexto de Bolivia.
+     * Genera preguntas vocacionales dinámicas según la fase y categoría.
      */
-    /**
-         * Genera preguntas vocacionales dinámicas según la fase y categoría.
-         * AHORA SOPORTA 3 ARGUMENTOS CORRECTAMENTE.
-         */
-    async generateVocationalQuestions(count: number, type: string, category?: string): Promise<GeneratedQuestion[]> {
+    async generateVocationalQuestions(
+        count: number,
+        type: string,
+        category?: string,
+    ): Promise<GeneratedQuestion[]> {
         try {
-            const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
             let prompt = '';
 
-            // INFO DE CONTEXTO PARA LA IA (Tu mapa de carreras)
+            // INFO DE CONTEXTO PARA LA IA (Mapa de carreras Bolivia)
             const boliviaContext = `
 USA ESTE CONTEXTO DE BOLIVIA PARA LA CATEGORÍA:
 - TEC_INGENIERIA: Ing. de Sistemas/Informática/Software, Ing. Civil, Ing. Ambiental, Ing. Petrolera (Petróleo y Gas), Ing. Industrial, Ing. Mecatrónica, Ing. Minera, Ing. Eléctrica, Ing. Electrónica, Ing. Telecomunicaciones, Ing. Agronómica, Ing. Agroindustrial, Ing. de Alimentos, Ing. Química, Ing. de Energías Renovables, técnicos afines en sistemas, electrónica, electricidad, mecánica, construcción y agro.
@@ -79,9 +203,9 @@ USA ESTE CONTEXTO DE BOLIVIA PARA LA CATEGORÍA:
 - ARTE_CREATIVIDAD: Diseño Gráfico, Diseño Digital/Multimedia, Arquitectura, Artes Plásticas y Visuales, Comunicación Audiovisual, Publicidad y Marketing, Música/Artes Musicales.
 - SOCIAL_HUMANIDADES: Derecho, Psicología, Trabajo Social, Sociología, Comunicación Social, Ciencias de la Educación, Educación Inicial, Primaria y Secundaria (todas las especialidades de Normales/ESFM), Filosofía, Historia, Lengua y Literatura, Idiomas.
 - NEGOCIOS_ECONOMIA: Administración de Empresas, Administración de Negocios, Ingeniería Comercial, Economía, Ingeniería Financiera, Contaduría Pública, Auditoría, Comercio Exterior/Comercio Internacional, Negocios Internacionales, Marketing y Gestión Comercial.
-`; 
-if (type === 'GENERAL') {
-                // Ya no se usa, el servicio usa las estáticas, pero lo dejamos por si acaso
+`;
+
+            if (type === 'GENERAL') {
                 return [];
             } else if (type === 'SPECIFIC' && category) {
                 prompt = `
@@ -91,9 +215,6 @@ ${boliviaContext}
 
 Objetivo: Medir interés real en las actividades diarias de estas carreras, NO conocimientos técnicos.
 Estilo: "¿Te gustaría hacer X?", "¿Te ves trabajando en Y?". Evita jerga compleja.
-
-Requisitos JSON:
-[ { "question": "...", "options": ["Opción A (Muy interesante)", "Opción B", "Opción C", "Opción D (Poco interesante)"] } ]
 Asegúrate de que las 4 opciones sean distintas actividades o niveles de agrado, NO "Sí/No".
 `;
             } else if (type === 'CONFIRMATION' && category) {
@@ -102,37 +223,27 @@ Genera ${count} preguntas para diferenciar SUB-ÁREAS dentro de: **${category}**
 ${boliviaContext}
 
 Objetivo: Saber si el estudiante prefiere, por ejemplo, Ingeniería Civil vs Sistemas (si es TEC) y otras opciones similares, o Medicina vs Veterinaria (si es SALUD).
-
-Requisitos JSON:
-[ { "question": "Dilema de preferencia...", "options": ["Prefiero la opción de [Subárea 1]", "Prefiero [Subárea 2]", "Prefiero [Subárea 3]", "Prefiero [Subárea 4]"] } ]
+Cada pregunta debe ser un dilema de preferencia con 4 opciones claras de distintas subáreas.
 `;
-}
+            } else {
+                return [];
+            }
 
-            const generationConfig = {
-                temperature: 0.9, // Aumentamos creatividad para evitar duplicados
-                topK: 40,
-                topP: 0.95,
-                maxOutputTokens: 8192,
-                responseMimeType: "application/json",
-            };
-
-            const result = await model.generateContent({
-                contents: [{ role: "user", parts: [{ text: prompt }] }],
-                generationConfig,
-            });
-
-            return JSON.parse(result.response.text());
-
+            return await this.generateStructuredJson<GeneratedQuestion[]>(
+                prompt,
+                QUESTIONS_JSON_SCHEMA,
+            );
         } catch (error) {
             this.logger.error(`Error generando preguntas (${type} - ${category}):`, error);
             return [];
         }
     }
+
     /**
-     * Analiza y devuelve estructura para Cards.
+     * Analiza respuestas del test y devuelve estructura para Cards y reporte Markdown.
      */
     async analyzeTestResults(answersJson: string): Promise<AnalysisResult> {
-        this.logger.log('Iniciando análisis vocacional con IA...');
+        this.logger.log(`Iniciando análisis vocacional con IA (${this.modelName})...`);
 
         const prompt = `
 Actúa como un orientador vocacional experto en Bolivia.
@@ -143,48 +254,32 @@ Analiza mis respuestas y genera un perfil profesional.
 **Entrada (Respuestas):**
 ${answersJson}
 
-**Salida JSON (Estricta):**
-{
-  "profile": "Título corto del perfil (Ej. Innovador Tecnológico)",
-  "careers": [
-    {
-      "name": "Nombre de la Carrera (Ej. Ingeniería de Sistemas)",
-      "duration": "Duración (Ej. 5 años - UMSA)",
-      "reason": "Breve razón de por qué encaja conmigo."
-    },
-    { "name": "...", "duration": "...", "reason": "..." },
-    { "name": "...", "duration": "...", "reason": "..." }
-  ],
-  "report": "Texto en Markdown con: 1. Tus Superpoderes (puntos fuertes), 2. Tu Reto (áreas de mejora). Sé breve y motivador."
-}
+**Requisitos de contenido:**
+- "profile": Título corto del perfil (Ej. Innovador Tecnológico)
+- "careers": Exactamente 3 carreras recomendadas con "name", "duration" (Ej. 5 años - UMSA) y "reason" breve.
+- "report": Texto en Markdown con: 1. Tus Superpoderes (puntos fuertes), 2. Tu Reto (áreas de mejora). Sé breve y motivador.
 `;
 
         try {
-            const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+            const analysis = await this.generateStructuredJson<AnalysisResult>(
+                prompt,
+                ANALYSIS_JSON_SCHEMA,
+            );
 
-            const result = await model.generateContent({
-                contents: [{ role: "user", parts: [{ text: prompt }] }],
-                generationConfig: {
-                    maxOutputTokens: 8192,
-                    responseMimeType: "application/json"
-                },
-            });
-
-            const jsonText = result.response.text();
-            const analysis: AnalysisResult = JSON.parse(jsonText);
-
-            if (!analysis.profile || !analysis.careers) {
+            if (!analysis.profile || !analysis.careers || analysis.careers.length === 0) {
                 throw new Error('Respuesta de la IA incompleta.');
             }
             return analysis;
-
-        } catch (error) {
-            this.logger.error('Falla API Gemini en Análisis:', error.message || error);
+        } catch (error: any) {
+            this.logger.error('Falla API Gemini en Análisis:', error?.message || error);
             throw new Error('Fallo en la comunicación con el modelo de IA.');
         }
     }
 
-    async getUniversityRecommendations(careerName: string, region: string = 'Nacional'): Promise<UniversityRecommendation[]> {
+    async getUniversityRecommendations(
+        careerName: string,
+        region: string = 'Nacional',
+    ): Promise<UniversityRecommendation[]> {
         this.logger.log(`Buscando universidades para: ${careerName} en ${region}`);
 
         const normalizedRegion = region.trim().toLowerCase();
@@ -194,9 +289,8 @@ ${answersJson}
             normalizedRegion === 'nacional (bolivia)';
 
         const regionContext = isNational
-            ? "en toda Bolivia (prioriza las mejores del país)."
+            ? 'en toda Bolivia (prioriza las mejores del país).'
             : `específicamente en el departamento de **${region}** o ciudades muy cercanas. Si no hay buenas opciones ahí, sugiere las mejores del país indicando que son de otro lugar.`;
-
 
         const prompt = `
 Actúa como un experto en educación superior en **Bolivia**.
@@ -204,38 +298,14 @@ El usuario quiere estudiar: **"${careerName}"**.
 
 Recomienda las 6 mejores opciones (Universidades Públicas, Privadas o Institutos Técnicos) en ${regionContext} para esta carrera específica.
 
-Provee información detallada y realista. Si la carrera es técnica, prioriza institutos. Si es académica, universidades.
-
-**Formato de Salida JSON (Array):**
-[
-  {
-    "name": "Nombre de la Universidad/Instituto",
-    "type": "Pública" | "Privada" | "Instituto Técnico",
-    "city": "Ciudad Principal",
-    "summary": "Breve resumen de prestigio (1 frase).",
-    "details": {
-      "years": "Duración (Ej. 5 años / 6 semestres)",
-      "admissionType": "Ej. Examen de Disp., Ingreso Libre, PSA",
-      "approxCost": "Ej. Gratuita (Solo matrícula), o Bs. 1500/mes",
-      "ranking": "Ej. Top 3 nacional, Muy reconocida en el sector",
-      "employmentIndex": "Ej. Alto, Medio, Competitivo",
-      "curriculumHighlights": ["Materia clave 1", "Materia clave 2", "Materia clave 3","Materia clave 4","Materia clave 5"],
-      "description": "Párrafo detallado sobre el enfoque de la carrera en esta institución."
-    }
-  }
-]
+Provee información detallada y realista (duración, admisión como Examen de Disp./PSA/Ingreso Libre, costo aproximado en Bs., ranking local, índice de empleo, 5 materias clave en curriculumHighlights y descripción del enfoque). Si la carrera es técnica, prioriza institutos. Si es académica, universidades.
 `;
 
         try {
-            const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-            const result = await model.generateContent({
-                contents: [{ role: "user", parts: [{ text: prompt }] }],
-                generationConfig: {
-                    maxOutputTokens: 8192,
-                    responseMimeType: "application/json"
-                },
-            });
-            return JSON.parse(result.response.text());
+            return await this.generateStructuredJson<UniversityRecommendation[]>(
+                prompt,
+                UNIVERSITIES_JSON_SCHEMA,
+            );
         } catch (error) {
             this.logger.error('Error buscando universidades:', error);
             return [];
@@ -249,36 +319,20 @@ Provee información detallada y realista. Si la carrera es técnica, prioriza in
 Actúa como un tutor educativo experto en Bolivia.
 El estudiante quiere prepararse para la carrera: **"${careerName}"**.
 
-Recomienda 30 recursos educativos GRATUITOS (Cursos, Canales de YouTube, Listas de reproducción) para empezar a prepararse.
+Recomienda 30 recursos educativos GRATUITOS (Cursos, Canales de YouTube, Listas de reproducción, Khan Academy, Web) para empezar a prepararse.
 
 **Contexto Bolivia:**
-1. Prioriza contenido **PREUNIVERSITARIO** (Matemáticas, Física, Química, Lenguaje) necesario para exámenes de ingreso (PSA, Pre-facultativos) de universidades públicas (UMSA, UAGRM, UMSS).
+1. Prioriza contenido **PREUNIVERSITARIO** (Matemáticas, Física, Química, Lenguaje) necesario para exámenes de ingreso (PSA, Pre-facultativos) de universidades públicas (UMSA, UAGRM, UMSS, USFX).
 2. Incluye cursos de **Fundamentos** de la carrera.
 3. Incluye alguna **Habilidad Blanda** o herramienta digital necesaria.
-
-**Formato de Salida JSON (Array):**
-[
-  {
-    "title": "Nombre del Curso/Video (Ej. 'Física desde Cero para el PSA')",
-    "platform": "YouTube" | "Khan Academy" | "Web",
-    "type": "Preuniversitario" | "Fundamentos" | "Habilidad Blanda",
-    "description": "Breve descripción de por qué sirve para esta carrera.",
-    "searchQuery": "Término exacto para buscar este video en YouTube/Google (Ej. 'Curso preuniversitario fisica umsa')",
-    "difficulty": "Básico"
-  }
-]
+4. En "searchQuery" provee el término exacto para buscar el recurso en YouTube o Google.
 `;
 
         try {
-            const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-            const result = await model.generateContent({
-                contents: [{ role: "user", parts: [{ text: prompt }] }],
-                generationConfig: {
-                    maxOutputTokens: 8192,
-                    responseMimeType: "application/json"
-                },
-            });
-            return JSON.parse(result.response.text());
+            return await this.generateStructuredJson<CourseRecommendation[]>(
+                prompt,
+                COURSES_JSON_SCHEMA,
+            );
         } catch (error) {
             this.logger.error('Error buscando cursos:', error);
             return [];
