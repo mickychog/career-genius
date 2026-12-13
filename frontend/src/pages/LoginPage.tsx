@@ -44,7 +44,7 @@ const LoginPage: React.FC = () => {
         .then((res) => {
           login(token, res.data);
           toast.success(`¡Acceso con Google exitoso!`);
-          navigate("/dashboard");
+          navigate("/dashboard", { replace: true });
         })
         .catch(() => {
           toast.error("Error al validar sesión de Google.");

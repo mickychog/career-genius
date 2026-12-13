@@ -1,13 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiClient, { saveDemographics, getTestStatus } from '../services/api';
 import './VocationalTestPage.css';
 
+interface TestOption {
+  text: string;
+  originalIndex: number;
+}
+
 interface TestQuestion {
   _id: string;
   questionText: string;
-  options: string[];
+  options: (TestOption | string)[];
   type: string; // 'GENERAL', 'SPECIFIC', 'CONFIRMATION'
 }
 
@@ -41,11 +46,42 @@ const VocationalTestPage = () => {
     null
   );
 
-  useEffect(() => {
-    checkStatus();
+  // Inicia o Recarga el test (trae todas las preguntas acumuladas hasta el momento)
+  const startOrResumeTest = useCallback(async () => {
+    setViewMode("loading");
+    try {
+      const response = await apiClient.post("/vocational-test/start");
+      const { sessionId, questions, answersCount, userAge, userGender } =
+        response.data;
+
+      setSessionId(sessionId);
+      setQuestions(questions);
+
+      // 1. Restaurar datos demográficos si existen
+      if (userAge) setAge(String(userAge));
+      else setAge("");
+      if (userGender) setGender(userGender);
+      else setGender(null);
+      setSelectedOptionIndex(null);
+
+      // 2. Calcular el paso (Step) correcto
+      let initialStep = 0;
+      if (userAge) initialStep = 1;
+      if (userAge && userGender) initialStep = 2;
+
+      if (answersCount > 0) {
+        initialStep = 2 + answersCount;
+      }
+
+      setCurrentStep(initialStep);
+      setViewMode("test");
+    } catch (err) {
+      toast.error("Error conectando con el test.");
+      setViewMode("test");
+    }
   }, []);
 
-  const checkStatus = async () => {
+  const checkStatus = useCallback(async () => {
     try {
       const { data } = await getTestStatus();
       if (data.hasCompletedTest && data.selectedCareer) {
@@ -58,67 +94,11 @@ const VocationalTestPage = () => {
       console.error("Error verificando estado:", error);
       startOrResumeTest();
     }
-  };
+  }, [startOrResumeTest]);
 
-  const startNewTestSession = async () => {
-    setViewMode("loading");
-    try {
-      const response = await apiClient.post("/vocational-test/start");
-      setSessionId(response.data.sessionId);
-      setQuestions(response.data.questions);
-      setViewMode("test");
-
-      setCurrentStep(0);
-      setAge("");
-      setGender(null);
-      setSelectedOptionIndex(null);
-    } catch (err) {
-      toast.error("Error iniciando el test.");
-      setViewMode("test");
-    }
-  };
-
-  // Inicia o Recarga el test (trae todas las preguntas acumuladas hasta el momento)
-  const startOrResumeTest = async () => {
-    setViewMode("loading");
-    try {
-      const response = await apiClient.post("/vocational-test/start");
-      const { sessionId, questions, answersCount, userAge, userGender } =
-        response.data;
-
-      setSessionId(sessionId);
-      setQuestions(questions);
-
-      // 1. Restaurar datos demográficos si existen
-      if (userAge) setAge(String(userAge));
-      if (userGender) setGender(userGender);
-
-      // 2. Calcular el paso (Step) correcto
-      // Pasos 0 y 1 son demográficos. Las preguntas empiezan en Step 2.
-      // Si ya tiene demográficos y N respuestas, salta:
-      // - Si no tiene demográficos: Step 0
-      // - Si tiene demográficos pero 0 respuestas: Step 2
-      // - Si tiene demográficos y 3 respuestas: Step 2 + 3 = 5 (Va a la pregunta 4)
-
-      let initialStep = 0;
-      if (userAge) initialStep = 1;
-      if (userAge && userGender) initialStep = 2;
-
-      if (answersCount > 0) {
-        initialStep = 2 + answersCount;
-      }
-
-      console.log(
-        `[RESUME] Respuestas previas: ${answersCount}. Saltando al paso: ${initialStep}`
-      );
-      setCurrentStep(initialStep);
-
-      setViewMode("test");
-    } catch (err) {
-      toast.error("Error conectando con el test.");
-      setViewMode("test");
-    }
-  };
+  useEffect(() => {
+    checkStatus();
+  }, [checkStatus]);
 
   // --- FUNCIÓN CRÍTICA DE SINCRONIZACIÓN ---
   const refreshAndCheck = async () => {
@@ -428,16 +408,17 @@ const VocationalTestPage = () => {
           <div className="question-text">{currentQuestion.questionText}</div>
 
           <div className="options">
-            {currentQuestion.options.map((opt: any, idx: number) => {
-              // Manejar si options es array de strings o de objetos (general)
+            {currentQuestion.options.map((opt, idx) => {
+              // Manejar si options es array de strings o de objetos con originalIndex
               const text = typeof opt === "string" ? opt : opt.text || "Opción";
+              const optionIndex = typeof opt === "string" ? idx : opt.originalIndex;
               return (
                 <div
                   key={idx}
                   className={`option ${
-                    selectedOptionIndex === opt.originalIndex ? "selected" : ""
+                    selectedOptionIndex === optionIndex ? "selected" : ""
                   }`}
-                  onClick={() => handleOptionClick(opt.originalIndex)}
+                  onClick={() => handleOptionClick(optionIndex)}
                 >
                   <span className="option-letter">
                     {String.fromCharCode(65 + idx)}

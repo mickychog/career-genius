@@ -172,9 +172,24 @@ const RegisterPage: React.FC = () => {
               />
               <label htmlFor="terms">
                 Acepto los{" "}
-                <a href="#" className="link-highlight">
+                <button
+                  type="button"
+                  className="link-highlight"
+                  onClick={() =>
+                    toast.info(
+                      "Tus datos y resultados del test son privados y se usan únicamente para tus recomendaciones vocacionales."
+                    )
+                  }
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                    font: "inherit",
+                  }}
+                >
                   términos y condiciones
-                </a>
+                </button>
               </label>
             </div>
             {errors.terms && (

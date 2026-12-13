@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useState, useEffect } from "react";
 import apiClient from "../services/api";
 
 interface AuthContextType {
@@ -38,17 +38,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     loadUserFromToken();
   }, [token]);
 
-  const login = (newToken: string, newUser: any) => {
+  const login = useCallback((newToken: string, newUser: any) => {
     localStorage.setItem("token", newToken);
     setToken(newToken);
     setUser(newUser);
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     setToken(null);
     setUser(null);
-  };
+  }, []);
 
   return (
     <AuthContext.Provider

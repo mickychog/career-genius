@@ -209,43 +209,61 @@ export class VocationalTestService {
         this.logger.log(`\n---> 🟢 Respondiendo Pregunta: "${questionDoc.questionText.substring(0, 40)}..."`);
 
 
-        const newAnswer: UserAnswer = {
-            question: new Types.ObjectId(questionIdStr) as any,
-            selectedOptionIndex: dto.selectedOptionIndex
-        };
-
         if (!session.scores) session.scores = new Map<string, number>();
         if (!(session.scores instanceof Map)) session.scores = new Map(Object.entries(session.scores));
 
+        // Si ya existía una respuesta previa para esta pregunta, descontar su puntaje antes de recalcular
+        const existingIdx = session.answers.findIndex(a => a.question.toString() === questionIdStr);
+        if (existingIdx >= 0) {
+            const prevAnswer = session.answers[existingIdx];
+            let prevPointArea = prevAnswer.pointsTo;
+            if (!prevPointArea && questionDoc.type !== QuestionType.CONFIRMATION) {
+                if (questionDoc.type === QuestionType.GENERAL) {
+                    prevPointArea = questionDoc.options[prevAnswer.selectedOptionIndex]?.pointsTo;
+                } else if (questionDoc.type === QuestionType.SPECIFIC && prevAnswer.selectedOptionIndex < 4) {
+                    prevPointArea = questionDoc.area;
+                }
+            }
+            if (prevPointArea && prevPointArea !== 'NINGUNA') {
+                const prevScore = session.scores.get(prevPointArea) || 0;
+                session.scores.set(prevPointArea, Math.max(0, prevScore - 1));
+            }
+        }
 
         // --- LOGICA DE PUNTUACIÓN ---
+        let resolvedPointArea: string | undefined = undefined;
         if (questionDoc.type !== QuestionType.CONFIRMATION) {
-            let pointArea: string | undefined = undefined;
             if (questionDoc.type === QuestionType.GENERAL) {
                 // Obtenemos la opción ORIGINAL usando el índice recibido
                 const selectedOption = questionDoc.options[dto.selectedOptionIndex];
-                pointArea = selectedOption?.pointsTo;
+                resolvedPointArea = selectedOption?.pointsTo;
 
-                this.logger.log(`[GENERAL] Opción ${dto.selectedOptionIndex}: "${selectedOption?.text || '?'}" --> Suma a: ${pointArea}`);
+                this.logger.log(`[GENERAL] Opción ${dto.selectedOptionIndex}: "${selectedOption?.text || '?'}" --> Suma a: ${resolvedPointArea}`);
 
             } else if (questionDoc.type === QuestionType.SPECIFIC) {
-                pointArea = questionDoc.area;
-                this.logger.log(`[SPECIFIC] Pregunta de área: ${pointArea}. Opción elegida: ${dto.selectedOptionIndex}`);
+                resolvedPointArea = questionDoc.area;
+                this.logger.log(`[SPECIFIC] Pregunta de área: ${resolvedPointArea}. Opción elegida: ${dto.selectedOptionIndex}`);
 
                 // Si elige la opción 4 (o superior), asumimos que es la opción de "Ninguna" o descarte
                 if (dto.selectedOptionIndex >= 4) {
                     this.logger.log(`   -> Opción de descarte (>=4). No se suman puntos.`);
-                    pointArea = undefined;
+                    resolvedPointArea = undefined;
                 }
             }
 
-            if (pointArea && pointArea !== 'NINGUNA') {
-                const currentScore = session.scores.get(pointArea) || 0;
+            if (resolvedPointArea && resolvedPointArea !== 'NINGUNA') {
+                const currentScore = session.scores.get(resolvedPointArea) || 0;
                 const newScore = currentScore + 1;
-                session.scores.set(pointArea, newScore);
-                this.logger.log(`   ✅ Puntos sumados a ${pointArea}. Total actual: ${newScore}`);
+                session.scores.set(resolvedPointArea, newScore);
+                this.logger.log(`   ✅ Puntos sumados a ${resolvedPointArea}. Total actual: ${newScore}`);
             }
         }
+
+        const newAnswer: UserAnswer = {
+            question: new Types.ObjectId(questionIdStr) as any,
+            selectedOptionIndex: dto.selectedOptionIndex,
+            pointsTo: resolvedPointArea,
+        };
 
         // --- LOG DEPURACIÓN: TABLA DE PUNTUACIONES ---
         this.logger.log(`     📊 === PUNTAJES ACTUALES ===`);
@@ -260,7 +278,6 @@ export class VocationalTestService {
         }
         this.logger.log(`     ============================\n`);
 
-        const existingIdx = session.answers.findIndex(a => a.question.toString() === questionIdStr);
         if (existingIdx >= 0) session.answers[existingIdx] = newAnswer;
         else session.answers.push(newAnswer);
 
@@ -309,8 +326,8 @@ export class VocationalTestService {
 
     private async transitionToConfirmationPhase(session: TestSession & Document) {
         const scoresArray = Array.from(session.scores.entries()).sort((a, b) => b[1] - a[1]);
-        // El ganador absoluto
-        const winnerArea = scoresArray[0][0] || VocationalArea.TEC_INGENIERIA;
+        // El ganador absoluto (fallback seguro si el usuario eligió "Ninguna" en todas)
+        const winnerArea = scoresArray[0]?.[0] || VocationalArea.TEC_INGENIERIA;
 
         // Log especial de transición
         this.logger.log(`>> Ganador Absoluto para CONFIRMATION: ${winnerArea}`);
@@ -404,6 +421,9 @@ export class VocationalTestService {
     async getTestSessionResults(sessionId: string, userId: string): Promise<TestSession> {
         const session = await this.testSessionModel.findById(sessionId).exec();
         if (!session) throw new NotFoundException('Sesión no encontrada.');
+        if (session.user.toString() !== userId) {
+            throw new ForbiddenException('No tienes permiso para ver los resultados de esta sesión.');
+        }
         return session;
     }
 
@@ -418,7 +438,12 @@ export class VocationalTestService {
     async selectCareer(sessionId: string, userId: string, careerName: string): Promise<TestSession> {
         const session = await this.testSessionModel.findById(sessionId).exec() as TestSession & Document;
         if (!session || session.user.toString() !== userId) throw new ForbiddenException('Sesión inválida.');
-        session.selectedCareer = careerName;
+        if (session.selectedCareer !== careerName) {
+            session.selectedCareer = careerName;
+            // Invalidar caché de cursos y universidades de la carrera anterior
+            session.savedCourses = [];
+            session.savedUniversities = [];
+        }
         return session.save();
     }
 
