@@ -12,6 +12,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import apiClient, { selectCareer } from "../services/api";
+import {
+  CACHE_TTL,
+  getCached,
+  getTestResultsCacheKey,
+  invalidateVocationalCache,
+  setCached,
+} from "../services/cache";
 import { toast } from "react-toastify";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -40,6 +47,16 @@ const TestResultsPage = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    if (!sessionId) return;
+    const cacheKey = getTestResultsCacheKey(sessionId);
+    const cached = getCached<FinalResult>(cacheKey);
+    if (cached) {
+      setResult(cached);
+      setSelectedCareer(cached.selectedCareer || null);
+      setIsLoading(false);
+      return;
+    }
+
     const fetchResults = async () => {
       try {
         const response = await apiClient.get(
@@ -47,13 +64,14 @@ const TestResultsPage = () => {
         );
         setResult(response.data);
         setSelectedCareer(response.data.selectedCareer || null);
+        setCached(cacheKey, response.data, CACHE_TTL.LONG);
       } catch (error) {
         toast.error("Error cargando resultados.");
       } finally {
         setIsLoading(false);
       }
     };
-    if (sessionId) fetchResults();
+    fetchResults();
   }, [sessionId]);
 
   const handleRestart = () => {
@@ -71,6 +89,15 @@ const TestResultsPage = () => {
     try {
       await selectCareer(sessionId, careerName);
       setSelectedCareer(careerName);
+      // Borrar caché vocacional (universidades, cursos, dashboard) al cambiar de carrera
+      invalidateVocationalCache();
+      if (result) {
+        setCached(
+          getTestResultsCacheKey(sessionId),
+          { ...result, selectedCareer: careerName },
+          CACHE_TTL.LONG
+        );
+      }
       toast.success(
         `¡Genial! Has seleccionado "${careerName}". Tus universidades y cursos se actualizarán para esta carrera.`
       );

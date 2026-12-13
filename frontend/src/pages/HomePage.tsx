@@ -60,8 +60,8 @@ const HomePage = () => {
               <span className="stat-desc">Universidades Bolivia</span>
             </div>
             <div className="stat-item">
-              <span className="stat-number">Gemini 4</span>
-              <span className="stat-desc">Análisis con IA</span>
+              <span className="stat-number">Gemini IA</span>
+              <span className="stat-desc">Análisis en Tiempo Real</span>
             </div>
           </div>
         </div>

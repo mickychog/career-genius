@@ -4,6 +4,13 @@ import { KeyRound, Mail, Pencil, Save, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import apiClient from "../services/api";
 import {
+  CACHE_KEYS,
+  CACHE_TTL,
+  getCached,
+  invalidateProfileCache,
+  setCached,
+} from "../services/cache";
+import {
   PasswordInput,
   PasswordStrengthMeter,
   STRONG_PASSWORD_MESSAGE,
@@ -47,27 +54,37 @@ const ProfilePage = () => {
     confirmPassword: "",
   });
 
-  // 1. Cargar Perfil (GET /users/me)
+  // 1. Cargar Perfil (GET /users/me con caché)
   useEffect(() => {
+    const hydrate = (profileData: any) => {
+      const formattedDate = profileData.birthDate
+        ? new Date(profileData.birthDate).toISOString().split("T")[0]
+        : "";
+
+      setProfile({
+        name: profileData.name || user?.name || "",
+        email: profileData.email || user?.email || "",
+        headline: profileData.headline || "",
+        gender: profileData.gender || "prefer_not_to_say",
+        location: profileData.location || "Nacional (Bolivia)",
+        phone: profileData.phone || "",
+        summary: profileData.summary || "",
+        birthDate: formattedDate,
+      });
+    };
+
+    const cachedProfile = getCached<any>(CACHE_KEYS.USER_PROFILE);
+    if (cachedProfile) {
+      hydrate(cachedProfile);
+      setLoading(false);
+      return;
+    }
+
     const fetchProfile = async () => {
       try {
         const { data: profileData } = await apiClient.get("/users/me");
-
-        // Formatear la fecha ISO a YYYY-MM-DD para el input[type=date]
-        const formattedDate = profileData.birthDate
-          ? new Date(profileData.birthDate).toISOString().split("T")[0]
-          : "";
-
-        setProfile({
-          name: profileData.name || user?.name || "",
-          email: profileData.email || user?.email || "",
-          headline: profileData.headline || "",
-          gender: profileData.gender || "prefer_not_to_say",
-          location: profileData.location || "Nacional (Bolivia)",
-          phone: profileData.phone || "",
-          summary: profileData.summary || "",
-          birthDate: formattedDate,
-        });
+        setCached(CACHE_KEYS.USER_PROFILE, profileData, CACHE_TTL.SHORT);
+        hydrate(profileData);
       } catch (error) {
         toast.error("Error al cargar el perfil del usuario.");
         console.error("Error cargando perfil:", error);
@@ -123,6 +140,7 @@ const ProfilePage = () => {
       }
 
       await apiClient.patch("/users/me", updateDto);
+      invalidateProfileCache();
       toast.success("✅ Perfil actualizado.");
       setIsEditing(false);
     } catch (error) {

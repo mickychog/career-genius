@@ -9,6 +9,13 @@ import {
   X,
 } from "lucide-react";
 import apiClient from "../services/api";
+import {
+  CACHE_KEYS,
+  CACHE_TTL,
+  getCached,
+  invalidateCacheByPrefixes,
+  setCached,
+} from "../services/cache";
 import { toast } from "react-toastify";
 import { CardsSkeletonGrid } from "../components/Skeleton";
 import "./SkillsDevelopmentPage.css";
@@ -33,9 +40,16 @@ type FilterType = (typeof FILTER_OPTIONS)[number];
 
 const SkillsDevelopmentPage = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [careerName, setCareerName] = useState<string>("");
-  const [courses, setCourses] = useState<Course[]>([]);
+  const initialSkills = getCached<{ career: string; courses: Course[] }>(
+    CACHE_KEYS.SKILLS
+  );
+  const [loading, setLoading] = useState(!initialSkills);
+  const [careerName, setCareerName] = useState<string>(
+    initialSkills?.career || ""
+  );
+  const [courses, setCourses] = useState<Course[]>(
+    initialSkills?.courses || []
+  );
   const [noTestFound, setNoTestFound] = useState(false);
 
   // Filtros y paginación
@@ -45,6 +59,16 @@ const SkillsDevelopmentPage = () => {
   const itemsPerPage = 9;
 
   useEffect(() => {
+    const cached = getCached<{ career: string; courses: Course[] }>(
+      CACHE_KEYS.SKILLS
+    );
+    if (cached) {
+      setCareerName(cached.career);
+      setCourses(cached.courses);
+      setLoading(false);
+      return;
+    }
+
     const fetchData = async () => {
       try {
         const response = await apiClient.get(
@@ -52,6 +76,20 @@ const SkillsDevelopmentPage = () => {
         );
         setCareerName(response.data.career);
         setCourses(response.data.courses);
+        if (
+          Array.isArray(response.data.courses) &&
+          response.data.courses.length > 0
+        ) {
+          setCached(
+            CACHE_KEYS.SKILLS,
+            {
+              career: response.data.career,
+              courses: response.data.courses,
+            },
+            CACHE_TTL.LONG
+          );
+          invalidateCacheByPrefixes([CACHE_KEYS.DASHBOARD_STATS]);
+        }
       } catch (error: any) {
         console.error("Error fetching skills:", error);
         if (error.response && error.response.status === 404) {

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import apiClient from "../services/api";
+import { CACHE_KEYS, CACHE_TTL, getCached, setCached } from "../services/cache";
 import { toast } from "react-toastify";
 import { DashboardSkeleton } from "../components/Skeleton";
 import "./DashboardPage.css";
@@ -52,15 +53,24 @@ const DashboardPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const initialCached = getCached<DashboardStats>(CACHE_KEYS.DASHBOARD_STATS);
+  const [loading, setLoading] = useState(!initialCached);
+  const [stats, setStats] = useState<DashboardStats | null>(initialCached);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
 
   useEffect(() => {
+    const cached = getCached<DashboardStats>(CACHE_KEYS.DASHBOARD_STATS);
+    if (cached) {
+      setStats(cached);
+      setLoading(false);
+      return;
+    }
+
     const fetchStats = async () => {
       try {
         const { data } = await apiClient.get("/users/dashboard-stats");
         setStats(data);
+        setCached(CACHE_KEYS.DASHBOARD_STATS, data, CACHE_TTL.SHORT);
       } catch (error) {
         console.error("Error al cargar estadísticas:", error);
         toast.error("Error al cargar el progreso.");

@@ -9,6 +9,11 @@ import {
   GraduationCap,
 } from "lucide-react";
 import apiClient, { saveDemographics, getTestStatus } from "../services/api";
+import {
+  CACHE_KEYS,
+  invalidateCacheByPrefixes,
+  invalidateVocationalCache,
+} from "../services/cache";
 import "./VocationalTestPage.css";
 
 interface TestOption {
@@ -59,6 +64,10 @@ const VocationalTestPage = () => {
       const { sessionId, questions, answersCount, userAge, userGender } =
         response.data;
 
+      invalidateCacheByPrefixes([
+        CACHE_KEYS.DASHBOARD_STATS,
+        CACHE_KEYS.TEST_STATUS,
+      ]);
       setSessionId(sessionId);
       setQuestions(questions);
       setSelectedAnswers({});
@@ -147,6 +156,8 @@ const VocationalTestPage = () => {
     setIsAnalyzing(true);
     try {
       await apiClient.post(`/vocational-test/${sessionId}/finish`);
+      // Nuevo test finalizado: borrar todo el caché vocacional anterior
+      invalidateVocationalCache();
       toast.success("¡Test finalizado!");
       navigate(`/dashboard/results/${sessionId}`);
     } catch (err: any) {

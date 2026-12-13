@@ -4,6 +4,14 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import apiClient, { getTestStatus } from "../services/api";
+import {
+  CACHE_KEYS,
+  CACHE_TTL,
+  getCached,
+  invalidateProfileCache,
+  invalidateVocationalCache,
+  setCached,
+} from "../services/cache";
 import "./SettingsPage.css";
 
 interface TestStatus {
@@ -51,6 +59,30 @@ const SettingsPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const applyData = (status: TestStatus, profileData: any) => {
+      setStatusData(status);
+      setAccountSummary({
+        name: profileData.name || user?.name || "",
+        email: profileData.email || user?.email || "",
+        headline: profileData.headline || "Estudiante",
+      });
+      setLocation(profileData.location || "Nacional (Bolivia)");
+      setNotifications({
+        weeklyNewsletter: Boolean(profileData.weeklyNewsletter),
+      });
+      if (profileData.educationPriority) {
+        setEducationPriority(profileData.educationPriority);
+      }
+    };
+
+    const cachedStatus = getCached<TestStatus>(CACHE_KEYS.TEST_STATUS);
+    const cachedProfile = getCached<any>(CACHE_KEYS.USER_PROFILE);
+    if (cachedStatus && cachedProfile) {
+      applyData(cachedStatus, cachedProfile);
+      setLoading(false);
+      return;
+    }
+
     const fetchData = async () => {
       try {
         const [{ data: status }, { data: profileData }] = await Promise.all([
@@ -58,19 +90,9 @@ const SettingsPage = () => {
           apiClient.get("/users/me"),
         ]);
 
-        setStatusData(status);
-        setAccountSummary({
-          name: profileData.name || user?.name || "",
-          email: profileData.email || user?.email || "",
-          headline: profileData.headline || "Estudiante",
-        });
-        setLocation(profileData.location || "Nacional (Bolivia)");
-        setNotifications({
-          weeklyNewsletter: Boolean(profileData.weeklyNewsletter),
-        });
-        if (profileData.educationPriority) {
-          setEducationPriority(profileData.educationPriority);
-        }
+        setCached(CACHE_KEYS.TEST_STATUS, status, CACHE_TTL.SHORT);
+        setCached(CACHE_KEYS.USER_PROFILE, profileData, CACHE_TTL.SHORT);
+        applyData(status, profileData);
       } catch (error) {
         console.error("Error cargando datos de configuración:", error);
       } finally {
@@ -87,6 +109,7 @@ const SettingsPage = () => {
     setLocation(newLocation);
     try {
       await apiClient.patch("/users/me", { location: newLocation });
+      invalidateProfileCache();
       toast.success(`Departamento guardado: ${newLocation}`);
     } catch (error) {
       console.error("Error guardando departamento:", error);
@@ -99,6 +122,7 @@ const SettingsPage = () => {
     setEducationPriority(newPriority);
     try {
       await apiClient.patch("/users/me", { educationPriority: newPriority });
+      invalidateProfileCache();
       toast.success(`Prioridad guardada: ${newPriority}`);
     } catch (error) {
       console.error("Error guardando prioridad educativa:", error);
@@ -119,6 +143,8 @@ const SettingsPage = () => {
     ) {
       try {
         await apiClient.delete("/vocational-test/history");
+        // Borrar todo el caché vocacional (universidades, cursos, resultados, dashboard)
+        invalidateVocationalCache();
         setStatusData({
           hasCompletedTest: false,
           selectedCareer: null,
@@ -139,6 +165,7 @@ const SettingsPage = () => {
     setNotifications((prev) => ({ ...prev, [key]: nextValue }));
     try {
       await apiClient.patch("/users/me", { [key]: nextValue });
+      invalidateProfileCache();
       toast.success("Configuración de notificación guardada.");
     } catch (error) {
       setNotifications((prev) => ({ ...prev, [key]: !nextValue }));
