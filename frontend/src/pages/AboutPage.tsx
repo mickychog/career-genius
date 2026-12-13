@@ -38,11 +38,11 @@ const AboutPage = () => {
           <div className="feature-icon">
             <Sparkles size={28} />
           </div>
-          <h3>Potenciado por Google Gemini 4</h3>
+          <h3>Potenciado por Google Gemini</h3>
           <p>
-            Utilizamos Google Gemini 4 Hydrogen vía el SDK oficial{" "}
+            Utilizamos Google Gemini 3.5 Flash-Lite vía el SDK oficial{" "}
             <code>@google/genai</code> para analizar tu perfil y generar
-            reportes estructurados, no resultados genéricos.
+            reportes estructurados de forma rápida y eficiente.
           </p>
         </div>
 
@@ -101,7 +101,7 @@ const AboutPage = () => {
           Construido con un stack moderno para garantizar velocidad y precisión:
         </p>
         <div className="tech-logos">
-          <div className="tech-logo">Google Gemini 4</div>
+          <div className="tech-logo">Google Gemini AI</div>
           <div className="tech-logo">React 19 + Vite + TypeScript</div>
           <div className="tech-logo">NestJS 11 Backend</div>
           <div className="tech-logo">MongoDB Atlas</div>

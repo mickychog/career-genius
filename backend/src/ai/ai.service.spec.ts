@@ -41,7 +41,7 @@ describe('AiService', () => {
     ).rejects.toThrow('GEMINI_API_KEY no está definida en las variables de entorno');
   });
 
-  it('should call interactions.create with gemini-4-hydrogen and JSON schema on analyzeTestResults', async () => {
+  it('should call interactions.create with gemini-3.5-flash-lite and JSON schema on analyzeTestResults', async () => {
     const mockAnalysis = {
       profile: 'Innovador Tecnológico',
       careers: [
@@ -63,8 +63,9 @@ describe('AiService', () => {
 
     expect(createSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.5-flash-lite',
         store: false,
+        generation_config: { thinking_level: 'minimal' },
         response_format: expect.objectContaining({
           type: 'text',
           mime_type: 'application/json',

@@ -13,6 +13,14 @@ import {
   X,
 } from "lucide-react";
 import apiClient from "../services/api";
+import {
+  CACHE_KEYS,
+  CACHE_TTL,
+  getCached,
+  getUniversityCacheKey,
+  invalidateCacheByPrefixes,
+  setCached,
+} from "../services/cache";
 import { toast } from "react-toastify";
 import { CardsSkeletonGrid } from "../components/Skeleton";
 import "./UniversitySearchPage.css";
@@ -60,6 +68,19 @@ const UniversitySearchPage = () => {
 
   useEffect(() => {
     let isCancelled = false;
+    const cacheKey = getUniversityCacheKey(selectedRegion);
+    const cached = getCached<{
+      career: string;
+      recommendations: University[];
+    }>(cacheKey);
+
+    if (cached) {
+      setCareerName(cached.career);
+      setUniversities(cached.recommendations);
+      setNoTestFound(false);
+      setLoading(false);
+      return;
+    }
 
     const fetchUniversities = async () => {
       setLoading(true);
@@ -73,6 +94,21 @@ const UniversitySearchPage = () => {
         if (!isCancelled) {
           setCareerName(response.data.career);
           setUniversities(response.data.recommendations);
+          setNoTestFound(false);
+          if (
+            Array.isArray(response.data.recommendations) &&
+            response.data.recommendations.length > 0
+          ) {
+            setCached(
+              cacheKey,
+              {
+                career: response.data.career,
+                recommendations: response.data.recommendations,
+              },
+              CACHE_TTL.LONG
+            );
+            invalidateCacheByPrefixes([CACHE_KEYS.DASHBOARD_STATS]);
+          }
         }
       } catch (error: any) {
         if (!isCancelled) {
