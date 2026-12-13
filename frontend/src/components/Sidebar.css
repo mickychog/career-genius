@@ -13,15 +13,32 @@
 }
 
 .sidebar-logo {
-    font-size: 1.5em;
-    font-weight: bold;
-    margin-bottom: 40px;
-    color: #667eea;
+    font-size: 1.35em;
+    font-weight: 800;
+    margin-bottom: 32px;
+    color: #818cf8;
     padding-left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sidebar-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    padding: 0 14px;
+    margin: 20px 0 8px;
+}
+
+.sidebar-section-label:first-of-type {
+    margin-top: 4px;
 }
 
 .sidebar-header-mobile {
-    /* Por defecto en escritorio no mostramos header especial */
+    display: none;
 }
 
 .close-menu-btn {
@@ -36,27 +53,32 @@
 }
 
 .sidebar-menu li {
-    margin-bottom: 10px;
+    margin-bottom: 6px;
 }
 
 .sidebar-menu li a {
-    display: block;
-    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
     border-radius: 10px;
-    color: white;
+    color: #cbd5e1;
     text-decoration: none;
-    transition: background 0.3s, color 0.3s;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
     font-weight: 500;
+    font-size: 0.95rem;
 }
 
 .sidebar-menu li a:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
 }
 
 .sidebar-menu li a.active {
-    background: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     font-weight: 600;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
 }
 
 /* --- MODO CELULAR (Menos de 768px) --- */

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Outlet } from "react-router-dom";
+import { Compass, Menu } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import "./DashboardLayout.css";
 
@@ -11,7 +12,6 @@ type SidebarProps = {
 const SidebarComponent = Sidebar as React.ComponentType<SidebarProps>;
 
 const DashboardLayout = () => {
-  // Estado para controlar el menú en móvil
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleMenu = () => {
@@ -24,12 +24,18 @@ const DashboardLayout = () => {
 
   return (
     <div className="dashboard-layout">
-      {/* Botón de Menú Móvil (Solo visible en celular) */}
       <div className="mobile-nav-bar">
-        <button className="hamburger-btn" onClick={toggleMenu}>
-          ☰
+        <button
+          type="button"
+          className="hamburger-btn"
+          onClick={toggleMenu}
+          aria-label="Abrir menú de navegación"
+        >
+          <Menu size={24} />
         </button>
-        <span className="mobile-logo">🎯 CareerGenius</span>
+        <span className="mobile-logo" style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+          <Compass size={20} /> CareerGenius
+        </span>
       </div>
 
       {/* Sidebar con props para controlar su estado */}

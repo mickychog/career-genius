@@ -45,6 +45,33 @@
     opacity: 0.9;
 }
 
+.results-header-actions {
+    margin-top: 22px;
+    display: flex;
+    justify-content: center;
+}
+
+.btn-print-report {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.16);
+    color: white;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-print-report:hover {
+    background: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+}
+
 /* Section Titles */
 .section-title {
     color: #2d3748;
@@ -79,9 +106,39 @@
     border-color: #667eea;
 }
 
-.career-icon {
-    font-size: 2.5rem;
+.career-card-selected {
+    border: 2px solid var(--accent-primary) !important;
+    box-shadow: 0 10px 26px rgba(102, 126, 234, 0.22);
+}
+
+.career-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     margin-bottom: 15px;
+}
+
+.career-icon-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.selected-career-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.16);
+    color: #10b981;
 }
 
 .career-name {
@@ -97,7 +154,10 @@
     border-radius: 8px;
     font-size: 0.9rem;
     font-weight: 600;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
     margin-bottom: 15px;
 }
 
@@ -118,10 +178,15 @@
     border-radius: 10px;
     cursor: pointer;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     transition: all 0.2s;
 }
 
-.btn-save-career:hover {
+.btn-save-career:hover,
+.btn-save-career.is-selected {
     background: #667eea;
     color: white;
 }
